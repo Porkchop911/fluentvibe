@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import sys
-import os
 from pathlib import Path
 
 import pytest
@@ -15,8 +14,9 @@ from fluentvibe.decompiler import run_decompiled_corpus, summarize_corpus_result
 
 
 CORPUS_DIR = REPO_ROOT / "tests" / "fixtures" / "decompiled_corpus"
-_CORPUS_XSCR_ENV = os.environ.get("FLUENTVIBE_CORPUS_XSCR")
-CORPUS_XSCR = Path(_CORPUS_XSCR_ENV) if _CORPUS_XSCR_ENV else None
+CORPUS_XSCR = Path(
+    r"C:\ProgramData\Tecan\VisionX\DataBase\UserSpecific\00000000-0000-0000-0000-000000000000.xscr"
+)
 
 
 def _install_present() -> bool:
@@ -78,10 +78,7 @@ def test_decompiled_corpus_classifies_strict_outcomes(tmp_path: Path) -> None:
     assert liquid["total_executed_steps"] == 2
 
 
-@pytest.mark.skipif(
-    CORPUS_XSCR is None or not CORPUS_XSCR.exists(),
-    reason="local corpus script not configured",
-)
+@pytest.mark.skipif(not CORPUS_XSCR.exists(), reason="local corpus script not installed")
 def test_local_corpus_reclassifies_to_next_catalog_issue(tmp_path: Path) -> None:
     results = run_decompiled_corpus([CORPUS_XSCR], output_dir=tmp_path)
     summary = summarize_corpus_results(results)
@@ -89,6 +86,7 @@ def test_local_corpus_reclassifies_to_next_catalog_issue(tmp_path: Path) -> None
     assert summary["status_counts"] == {"failed": 1}
 
     result = summary["protocols"][0]
+    assert result["name"] == "00000000-0000-0000-0000-000000000000"
     assert result["generated_python"] is not None
     assert result["classification"] == "workspace_or_catalog"
     assert result["failure"]["category"] == "catalog"
