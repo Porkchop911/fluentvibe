@@ -12,7 +12,6 @@ from fluentvibe.catalog.catalog import index_exists  # noqa: E402
 from fluentvibe.catalog.indexer import build_index, install_path_default  # noqa: E402
 from fluentvibe.decompiler import run_decompiled_corpus, summarize_corpus_results  # noqa: E402
 
-
 CORPUS_DIR = REPO_ROOT / "tests" / "fixtures" / "decompiled_corpus"
 CORPUS_XSCR = Path(
     r"C:\ProgramData\Tecan\VisionX\DataBase\UserSpecific\00000000-0000-0000-0000-000000000000.xscr"
