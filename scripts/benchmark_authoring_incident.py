@@ -2,7 +2,7 @@
 
 Supply a confirmed request file and optional exact-question answer map. Unknown
 questions are reported, never answered 'ok'. No server lifecycle operations.
-All output stays in the repo. See docs/authoring-incident-experiment.md.
+All output stays in the repo.
 """
 
 from __future__ import annotations

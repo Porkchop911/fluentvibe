@@ -1570,7 +1570,7 @@ def _should_stage(registry: AuthoringToolRegistry) -> bool:
     off/cheatsheet always stage (preserved baseline). ``skills`` **never** stages:
     it declares the workflow once (cheap, anti-punt) and then drafts the whole
     protocol in one pass. Per-group staging was measured at ~3× latency for no
-    quality gain (see ``docs/authoring-quality-experiment.md`` §7) and is shelved.
+    quality gain and is shelved.
     """
     scope = getattr(registry, "lab_scope", None)
     if scope is not None and scope.mode == "skills":

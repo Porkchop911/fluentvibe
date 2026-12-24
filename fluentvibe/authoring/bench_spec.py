@@ -1,6 +1,6 @@
 """Bench Spec: what the protocol *is*, separate from how the deck runs it.
 
-Stage A of the authoring pipeline in docs/authoring-strategy.md (W2). A model
+Stage A of the authoring pipeline. A model
 reads the source document once and fills in a small structured spec: samples,
 reagents, and the ordered steps with volumes, incubations and — crucially —
 where each step happens (``deck``, ``off_deck`` or ``manual``). A person can

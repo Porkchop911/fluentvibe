@@ -1,6 +1,6 @@
 """ONT SQK-RBK114.96 amplicon barcoding on the sat_1080_test deck, built from blocks.
 
-Gold reference for document-driven authoring (see docs/authoring-strategy.md):
+Gold reference for document-driven authoring:
 every stage is a ``fluentvibe.blocks`` call, and steps the deck cannot do are
 explicit operator hand-offs instead of waits or comments.
 

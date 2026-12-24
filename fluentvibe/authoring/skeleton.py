@@ -1,6 +1,6 @@
 """Skeleton draft: a runnable first protocol built from a spec and a deck profile.
 
-Stage D of docs/authoring-strategy.md, made deterministic where it can be.
+Stage D of the authoring pipeline, made deterministic where it can be.
 Given an approved :class:`~fluentvibe.authoring.bench_spec.BenchSpec` and a
 workspace-app profile, :func:`build_skeleton` writes Python source that:
 

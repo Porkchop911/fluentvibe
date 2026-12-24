@@ -224,7 +224,7 @@ Paths and line numbers refer to the inspected working tree and may move during i
 | Snapshot and compilation boundary | `fluentvibe/worktable.py:756`, `:771` |
 | Simulator independence contract and shared labware path | `fluentvibe/simulator/walk.py:76`, `:410` |
 | Existing mechanical transfer example | `examples/simple_transfer.py:34` |
-| Evaluation machinery | `fluentvibe/authoring/eval_rubric.py:1`; `docs/authoring-quality-experiment.md:65` |
+| Evaluation machinery | `fluentvibe/authoring/eval_rubric.py:1` |
 | Documented capability gaps | `docs/capability-matrix.md:76` |
 
 

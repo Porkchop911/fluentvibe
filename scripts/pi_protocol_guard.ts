@@ -1,4 +1,4 @@
-// pi extension for the fluentvibe A/B tests (docs/pi-incremental-test.md).
+// pi extension for the fluentvibe A/B tests.
 //
 //   pi -e scripts/pi_protocol_guard.ts ...   with PI_TARGET=build/eval/<name>.py
 //                                            (PI_DOCUMENT=<pdf>, PI_GUARD_LOG=<jsonl>)

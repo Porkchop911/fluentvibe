@@ -2,7 +2,7 @@
 
 Skills mode declares the workflow always (cheap, anti-punt) and then drafts the
 whole protocol in ONE pass — per-group staging is shelved (it cost ~3x latency
-for no quality gain; see docs/authoring-quality-experiment.md §7). Enforce stays
+for no quality gain). Enforce stays
 one-shot; off/cheatsheet stay always-staged.
 """
 

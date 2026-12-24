@@ -1,4 +1,4 @@
-"""Score one pi run of the Dynabeads test (see docs/pi-incremental-test.md).
+"""Score one pi run of the Dynabeads test.
 
     python scripts/score_pi_run.py build/eval/pi-dyna-B-1.py [--session <pi session .jsonl>]
 

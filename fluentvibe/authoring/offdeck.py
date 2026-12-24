@@ -12,7 +12,7 @@ liquid handling and manual steps after the last one (e.g. loading a flow cell
 once the run is over) are not flagged.
 
 It is a source-level heuristic until the Bench Spec gives every step an
-explicit ``location`` (see docs/authoring-strategy.md, W2).
+explicit ``location``.
 """
 
 from __future__ import annotations
