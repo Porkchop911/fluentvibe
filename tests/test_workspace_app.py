@@ -37,7 +37,7 @@ def test_workspace_app_lists_configurations() -> None:
     payload = service.list_configurations()
     assert payload["ok"] is True
     assert payload["configurations"]
-    assert any(item["name"] == "TECAN,FLUENT,0000000000" for item in payload["configurations"])
+    assert any(item["name"].startswith("TECAN,FLUENT,") for item in payload["configurations"])
     detail = service.configuration_detail(payload["preferred_guid"])
     assert detail["ok"] is True
     assert detail["configuration"]["device_count"] > 0

@@ -14,6 +14,7 @@ from typing import Dict, Optional
 import yaml
 
 from ..catalog.fc_install import rewrite_checksum_in_place
+from ..instrument import apply_instrument
 from ..ir.schema import (
     STEP_TO_COMMAND_ID,
     AddLabwareStep,
@@ -167,7 +168,7 @@ class Renderer:
         if not self.config_path.exists():
             raise RenderError(f"Config not found: {self.config_path}")
         with open(self.config_path) as f:
-            return yaml.safe_load(f)
+            return apply_instrument(yaml.safe_load(f))
 
     def _load_commands(self) -> dict:
         """Load command definitions from reference."""

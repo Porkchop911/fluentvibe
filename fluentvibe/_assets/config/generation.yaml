@@ -6,6 +6,7 @@ worktable:
   name: "SAT_Fluent_780_Rev3"
   type_id: "WorktableWorkspace"
 
+# The serial is a placeholder: set FLUENTVIBE_INSTRUMENT or use a saved profile.
 # Default device settings (MCA384)
 device:
   alias: "Instrument=1/Device=MCA384:1"

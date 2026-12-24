@@ -25,6 +25,7 @@ from ..catalog import (
 )
 from ..catalog.catalog import resolve_workspace_by_guid, resolve_workspace_by_name
 from ..catalog.xcmp import load_xwsp
+from ..instrument import apply_instrument
 from .models import FailureCategory, WorkspaceBinding
 
 CURRENT_WORKTABLE_SCHEMA_VERSION = 1
@@ -142,7 +143,7 @@ def load_generation_config() -> dict[str, Any]:
     path = Path(__file__).resolve().parent.parent / "_assets" / "config" / "generation.yaml"
     with path.open("r", encoding="utf-8") as handle:
         data = yaml.safe_load(handle) or {}
-    return data
+    return apply_instrument(data)
 
 
 def load_grounding_bundle(

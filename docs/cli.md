@@ -248,6 +248,7 @@ browser tab. Defaults to loopback `127.0.0.1:8765`; `Ctrl+C` stops it. See
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `FLUENTVIBE_INSTRUMENT` | unset | Your Fluent, as `TECAN,FLUENT,<serial>`. Without it or a saved profile, compiled device ids carry a placeholder serial. |
 | `FLUENTVIBE_FC_INSTALL` | `C:\ProgramData\Tecan\VisionX\Database` | Where the catalog indexer reads from. |
 | `FLUENTVIBE_LAB_SCOPE` | `skills` | Narrowed-scope mode (`skills`/`enforce`/`cheatsheet`/`off`); `--lab-scope` overrides it. |
 

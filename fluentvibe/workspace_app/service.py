@@ -56,6 +56,7 @@ from ..catalog.catalog import (
     resolve_workspace_by_guid,
     resolve_workspace_by_name,
 )
+from ..instrument import configured_instrument
 
 PROFILE_SCHEMA_VERSION = 1
 PROFILES_BASE_DIR = Path("build") / "workspaces"
@@ -134,7 +135,7 @@ def list_configurations(install_path: Path | str | None = None) -> dict[str, Any
         if summary is not None:
             configs.append(summary)
     preferred = next(
-        (item["guid"] for item in configs if "0000000000" in item["name"]),
+        (item["guid"] for item in configs if item["name"] == configured_instrument()),
         configs[0]["guid"] if configs else None,
     )
     return {"ok": True, "preferred_guid": preferred, "configurations": configs}
@@ -1659,9 +1660,9 @@ def _configuration_path(root: Path, guid: str | None) -> Path:
             path = root / f"{guid}{suffix}"
             if path.exists():
                 return path
-    preferred = root / "TECAN,FLUENT,0000000000.config"
-    if preferred.exists():
-        return preferred
+    instrument = configured_instrument()
+    if instrument and (root / f"{instrument}.config").exists():
+        return root / f"{instrument}.config"
     paths = sorted(root.glob("*.config"))
     if not paths:
         raise ValueError(f"No FluentControl configuration files found in {root}")
