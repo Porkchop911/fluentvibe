@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -13,9 +14,8 @@ from fluentvibe.catalog.indexer import build_index, install_path_default  # noqa
 from fluentvibe.decompiler import run_decompiled_corpus, summarize_corpus_results  # noqa: E402
 
 CORPUS_DIR = REPO_ROOT / "tests" / "fixtures" / "decompiled_corpus"
-CORPUS_XSCR = Path(
-    r"C:\ProgramData\Tecan\VisionX\DataBase\UserSpecific\00000000-0000-0000-0000-000000000000.xscr"
-)
+# Optional: point this at a script of your own to run the corpus check on it.
+CORPUS_XSCR = Path(os.environ.get("FLUENTVIBE_CORPUS_XSCR") or "corpus-script-not-set.xscr")
 
 
 def _install_present() -> bool:
@@ -85,7 +85,7 @@ def test_local_corpus_reclassifies_to_next_catalog_issue(tmp_path: Path) -> None
     assert summary["status_counts"] == {"failed": 1}
 
     result = summary["protocols"][0]
-    assert result["name"] == "00000000-0000-0000-0000-000000000000"
+    assert result["name"] == CORPUS_XSCR.stem
     assert result["generated_python"] is not None
     assert result["classification"] == "workspace_or_catalog"
     assert result["failure"]["category"] == "catalog"
