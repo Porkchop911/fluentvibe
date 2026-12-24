@@ -360,7 +360,11 @@ def test_compile_refuses_a_conversion_whose_wells_no_longer_match(tmp_path, monk
 def test_steps_become_named_groups():
     from types import SimpleNamespace
 
-    from fluentvibe.authoring.opentrons_faithful import _section_title, _stage_titles, _without_pipette_moves
+    from fluentvibe.authoring.opentrons_faithful import (
+        _section_title,
+        _stage_titles,
+        _without_pipette_moves,
+    )
 
     lw = {"r": {"display": "BUFFER"}, "p": {"display": "SAMPLE PLATE"}, "t": {"display": "Trash"}}
     def move(kind, lab, well="A1"):

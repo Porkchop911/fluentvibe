@@ -2,6 +2,8 @@
 additions run as native column loops."""
 from __future__ import annotations
 
+import pytest
+
 from fluentvibe import (
     FCA200Box,
     MagnetRack,
@@ -71,6 +73,7 @@ def _wash_protocol(*, operator_between: bool = False) -> Worktable:
     return wt
 
 
+@pytest.mark.deck
 def test_consecutive_mca_blocks_keep_the_adapter_and_simulate():
     wt = _wash_protocol()
     authored, sent = wt._groups, wt.to_protocol().groups
@@ -83,6 +86,7 @@ def test_consecutive_mca_blocks_keep_the_adapter_and_simulate():
     wt.simulate(strict=True)
 
 
+@pytest.mark.deck
 def test_the_head_is_left_clean_for_an_operator_step():
     sent = _wash_protocol(operator_between=True).to_protocol().groups
     order = [s for g in sent for s in _walk(g.steps)
@@ -92,18 +96,21 @@ def test_the_head_is_left_clean_for_an_operator_step():
     assert isinstance(order[i + 1], GetHeadAdapterStep)
 
 
+@pytest.mark.deck
 def test_round_trips_can_be_kept():
     wt = _wash_protocol()
     wt.keep_mca_round_trips = True
     assert _count(wt.to_protocol().groups, GetHeadAdapterStep) == 5
 
 
+@pytest.mark.deck
 def test_authored_steps_are_not_changed():
     wt = _wash_protocol()
     wt.to_protocol()
     assert _count(wt._groups, GetHeadAdapterStep) == 5
 
 
+@pytest.mark.deck
 def test_fca_distribute_is_one_loop_per_run_of_columns():
     wt = Worktable.from_workspace("SAT_Fluent_780_Rev3", workspace_guid="291ba293-6361-4f8f-aa8d-7c2643d3f096",
                                   auto_place=False, protocol_name="Distribute")
@@ -122,6 +129,7 @@ def test_fca_distribute_is_one_loop_per_run_of_columns():
     assert [round(well(f"H{c}").volume_ul) for c in range(1, 13)] == [20, 20, 20, 20, 0, 0, 20, 0, 20, 20, 20, 20]
 
 
+@pytest.mark.deck
 def test_tidied_protocol_keeps_the_authored_step_objects():
     # The replay (and anything else) matches simulator snapshots to authored steps by identity.
     wt = _wash_protocol()
@@ -131,6 +139,7 @@ def test_tidied_protocol_keeps_the_authored_step_objects():
     assert leaves and all(id(s) in authored for s in leaves)
 
 
+@pytest.mark.deck
 def test_mca_emptying_into_a_trough_counts_every_channel():
     # Before: only channel 1's liquid reached the one well of the waste trough (96x too little).
     wt = _wash_protocol()

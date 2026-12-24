@@ -175,6 +175,7 @@ def _initial_state():
     )
 
 
+@pytest.mark.deck
 def test_skills_simple_plan_compiles_in_one_pass(tmp_path):
     reg = _registry(tmp_path, "skills")
     reg.calls = [
@@ -341,6 +342,7 @@ def test_other_modes_keep_their_full_first_turn_surface(tmp_path, mode):
     assert nodes.client_plan_only is None
 
 
+@pytest.mark.deck
 def test_simulator_findings_get_one_repair_turn_then_the_draft_is_kept(tmp_path, monkeypatch):
     """A draft that simulates but has tip-hygiene findings is not accepted at
     once: the model gets one nudge. If the repair also has findings, the run
@@ -380,6 +382,7 @@ def test_simulator_findings_get_one_repair_turn_then_the_draft_is_kept(tmp_path,
     assert final["result"].status == AuthoringStatus.SUCCESS
 
 
+@pytest.mark.deck
 def test_edit_draft_applies_a_unique_replacement_and_resimulates(tmp_path):
     reg = _registry(tmp_path, "skills")
     draft = _valid_draft()
@@ -395,6 +398,7 @@ def test_edit_draft_applies_a_unique_replacement_and_resimulates(tmp_path):
     assert "# edited" in result["source"]
 
 
+@pytest.mark.deck
 def test_graph_treats_edit_draft_like_a_full_simulation(tmp_path):
     from tests.test_authoring_graph import _build
 
@@ -448,6 +452,7 @@ def test_approved_spec_declares_the_workflow_before_the_first_model_turn(tmp_pat
     assert _declare_workflow_from_spec(_registry(tmp_path / "n", "skills"), "no spec") == {}
 
 
+@pytest.mark.deck
 def test_spec_run_drafts_without_a_planning_turn(tmp_path):
     from langchain_core.messages import HumanMessage
 

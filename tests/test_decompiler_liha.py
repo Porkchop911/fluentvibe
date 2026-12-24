@@ -184,6 +184,7 @@ def test_decompiled_liha_python_executes_and_recompiles(tmp_path: Path) -> None:
     assert "96 Well Flat" in xml
 
 
+@pytest.mark.deck
 def test_decompiled_python_fails_loudly_on_unresolved_labware_catalog(tmp_path: Path) -> None:
     src = tmp_path / "unknown_labware.xscr"
     src.write_text(

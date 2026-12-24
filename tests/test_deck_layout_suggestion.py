@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from fluentvibe.authoring.tools import AuthoringToolRegistry
 
 
 class TestSuggestDeckLayoutBasic:
     """Core placement logic."""
 
+    @pytest.mark.deck
     def test_simple_two_plate_placement(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "basic",
@@ -28,6 +31,7 @@ class TestSuggestDeckLayoutBasic:
         assert placements["SourcePlate"]["position"] == 1
         assert placements["DestPlate"]["position"] == 2
 
+    @pytest.mark.deck
     def test_multiple_tip_boxes_get_distinct_slots(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "tipboxes",
@@ -44,6 +48,7 @@ class TestSuggestDeckLayoutBasic:
         slot2 = (placements["Tips2"]["location"], placements["Tips2"]["position"])
         assert slot1 != slot2, "Multiple tip boxes must get distinct slots"
 
+    @pytest.mark.deck
     def test_plate_and_magnet_rack_not_same_slot(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "magnet",
@@ -60,6 +65,7 @@ class TestSuggestDeckLayoutBasic:
         assert plate_slot != magnet_slot, \
             "Plate and magnet rack must not share a slot unless stacked via gripper.move(onto=…)"
 
+    @pytest.mark.deck
     def test_trough_goes_to_ws_100ml_location(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "trough",
@@ -72,6 +78,7 @@ class TestSuggestDeckLayoutBasic:
         placement = result["placements"][0]
         assert placement["location"] == "WS_100ml_1"
 
+    @pytest.mark.deck
     def test_full_deck_layout(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "full",
@@ -90,6 +97,7 @@ class TestSuggestDeckLayoutBasic:
         slots = [(p["location"], p["position"]) for p in result["placements"]]
         assert len(slots) == len(set(slots)), "All placements must have distinct slots"
 
+    @pytest.mark.deck
     def test_large_waste_does_not_recommend_shallow_plate_sink(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "waste_plate_risk",
@@ -111,6 +119,7 @@ class TestSuggestDeckLayoutBasic:
         assert any(warning["category"] == "waste_capacity_risk" for warning in result["warnings"])
         assert "Do not use a shallow 96-well plate as waste" in result["advice"]
 
+    @pytest.mark.deck
     def test_large_waste_allows_waste_chute_sink(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "waste_chute_ok",
@@ -129,6 +138,7 @@ class TestSuggestDeckLayoutBasic:
         assert result["placements"][0]["label"] == "Waste"
         assert result["warnings"] == []
 
+    @pytest.mark.deck
     def test_liquid_waste_rejects_waste_chute_and_accepts_300ml_sbs(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "liquid_waste",
@@ -156,6 +166,7 @@ class TestSuggestDeckLayoutBasic:
         assert good["ok"] is True
         assert good["placements"][0]["location"] == "Nest61mm_Pos"
 
+    @pytest.mark.deck
     def test_narrow_trough_not_placed_on_sbs_nest(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "trough_fit",
@@ -191,6 +202,7 @@ class TestSuggestDeckLayoutBasic:
 class TestSuggestDeckLayoutCategoryInference:
     """Role → category inference when category is omitted."""
 
+    @pytest.mark.deck
     def test_role_tips_infers_tip_box(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "infer",
@@ -201,6 +213,7 @@ class TestSuggestDeckLayoutCategoryInference:
         ])
         assert result["ok"] is True
 
+    @pytest.mark.deck
     def test_role_source_infers_plate(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "infer2",
@@ -249,6 +262,7 @@ class TestSuggestDeckLayoutToolDefinition:
         names = [t["function"]["name"] for t in tool_definitions()]
         assert "suggest_deck_layout" in names
 
+    @pytest.mark.deck
     def test_tool_dispatchable(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "dispatch",
@@ -277,6 +291,7 @@ class TestSuggestDeckLayoutToolDefinition:
 class TestSuggestDeckLayoutWorkspaceGrounding:
     """Verify existing workspace grounding tests still pass."""
 
+    @pytest.mark.deck
     def test_lookup_workspace_still_works(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "grounding",
@@ -286,6 +301,7 @@ class TestSuggestDeckLayoutWorkspaceGrounding:
         assert ws["ok"] is True
         assert ws["workspace"]["guid"] == "291ba293-6361-4f8f-aa8d-7c2643d3f096"
 
+    @pytest.mark.deck
     def test_list_valid_positions_still_works(self):
         tools = AuthoringToolRegistry(
             output_dir=Path("build") / "test_deck_layout" / "grounding2",

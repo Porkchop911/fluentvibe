@@ -74,7 +74,7 @@ The most useful feedback is on the domain model and workflow fit:
 ## Quickstart
 
 ```bash
-python -m pip install -e .
+python -m pip install -e ".[dev]"
 python -m pytest tests/ -q
 ```
 
@@ -105,11 +105,21 @@ head.drop_adapter()
 
 wt.simulate()
 print(wt.snapshots[-1].labware("DestPlate").well("A1").layers)
+```
 
+This runs without FluentControl, using default labware geometry. Compiling to
+`.xscr` needs a real workspace from an indexed FluentControl install, so build
+the worktable from it and place labware on that workspace's own locations:
+
+```python
+wt = Worktable.from_workspace("780_Empty", auto_place=False, protocol_name="Simple transfer")
+# place labware and add steps as above, using that workspace's locations ("Site" here)
 wt.compile("simple_transfer.xscr")
 ```
 
-A working version is in `examples/simple_transfer.py`.
+`python examples/simple_transfer.py` does both: it always simulates, and it
+compiles when a catalog index is available. The other examples that call
+`from_workspace` need a FluentControl install.
 
 ## FluentControl Dependency
 
@@ -122,8 +132,8 @@ C:\ProgramData\Tecan\VisionX\Database
 ```
 
 Override this with `FLUENTVIBE_FC_INSTALL` or the relevant CLI flag. If no install
-is reachable, catalog-backed tests should skip or fall back rather than making
-the package impossible to import.
+is reachable, tests marked `deck` run against a small synthetic catalog
+(`tests/conftest.py`), and tests of the real index skip.
 
 ## CLI
 

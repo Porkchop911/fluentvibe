@@ -15,6 +15,8 @@ dependencies = [
   "langchain-core>=1.2,<2",
   "langchain-openai>=1.1,<2",
   "langgraph>=1.0,<2",
+  # zoneinfo has no system time zone database on Windows.
+  "tzdata; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
@@ -74,6 +76,7 @@ addopts = "-m 'not live_lm and not fluentcontrol_shell'"
 markers = [
   "live_lm: requires LM Studio at the configured authoring endpoint",
   "fluentcontrol_shell: requires a running FluentControl UI and shell XSCR",
+  "deck: needs a FluentControl workspace; falls back to the synthetic one in tests/conftest.py",
   "slow: deselect with '-m \"not slow\"' to skip longer-running tests",
   "integration: exercises multiple layers end-to-end",
 ]

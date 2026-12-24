@@ -52,6 +52,7 @@ def build_worktable() -> Worktable:
 '''
 
 
+@pytest.mark.deck
 def test_simulate_python_draft_imports_workspace_module(tmp_path):
     module_path = tmp_path / "profile" / "modules" / "workspace_modules.py"
     module_path.parent.mkdir(parents=True)
@@ -164,6 +165,7 @@ def _lm_studio_available() -> bool:
     return any(item.get("id") == DEFAULT_LM_STUDIO_MODEL for item in payload.get("data", []))
 
 
+@pytest.mark.deck
 def test_authoring_db_tools_return_installed_data() -> None:
     tools = AuthoringToolRegistry(output_dir=Path("build") / "test_prompt_authoring" / "tools")
 
@@ -226,6 +228,7 @@ def test_authoring_lookup_api_returns_supported_methods() -> None:
     assert {"worklist", "execute_worklist"}.issubset(worktable_methods)
 
 
+@pytest.mark.deck
 def test_authoring_simulator_tools_return_structured_success_and_failure() -> None:
     tools = AuthoringToolRegistry(output_dir=Path("build") / "test_prompt_authoring" / "sim_tools")
 
@@ -258,6 +261,7 @@ def test_authoring_simulator_tools_return_structured_success_and_failure() -> No
     assert trough_short["state_summary"]["reagent_source_sufficiency"]["short_by_ul"] == 15.0
 
 
+@pytest.mark.deck
 def test_authoring_simulator_state_summary_tracks_running_source_requests() -> None:
     """reagent_source_sufficiency.sources is populated on every run, not only on
     source_volume_short failures (Chunk 3 generalisation)."""
@@ -345,6 +349,7 @@ def test_plan_protocol_resources_flags_tip_capacity_without_protocol_specific_fi
     assert any(warning["category"] == "tip_capacity_risk" for warning in result["warnings"])
 
 
+@pytest.mark.deck
 def test_cleanup_resource_variables_and_tip_split_are_generic() -> None:
     tools = _ground_object_draft_tools("generic_phase_variables")
     cleanup = _valid_object_labware() + [{
@@ -495,6 +500,7 @@ def test_present_object_draft_rejects_unknown_class_and_catalog_mismatch() -> No
     assert any(error.get("catalog_name") == "MCA96, 100ul, Box" for error in result["errors"])
 
 
+@pytest.mark.deck
 def test_present_object_draft_rejects_missing_catalog_and_accepts_grounded_examples() -> None:
     tools = _ground_object_draft_tools("object_gate_catalogs")
     labware = _valid_object_labware() + [
@@ -552,6 +558,7 @@ def test_present_object_draft_rejects_missing_catalog_and_accepts_grounded_examp
     assert result["status"] == "needs_approval"
 
 
+@pytest.mark.deck
 def test_present_object_draft_requires_exact_grounding_layout_and_resource_plan() -> None:
     tools = AuthoringToolRegistry(output_dir=Path("build") / "test_prompt_authoring" / "object_gate_grounding")
     tools.dispatch("lookup_workspace", {"name_or_guid": "SAT_Fluent_780_Rev3"})
@@ -620,6 +627,7 @@ def test_present_object_draft_requires_exact_grounding_layout_and_resource_plan(
     assert result["ok"] is True
 
 
+@pytest.mark.deck
 def test_catalog_semantic_overrides_reject_magnet_as_plate_and_wrong_layout() -> None:
     tools = _ground_object_draft_tools("semantic_catalogs")
 
@@ -723,6 +731,7 @@ def test_catalog_semantic_overrides_reject_magnet_as_plate_and_wrong_layout() ->
     assert any(error.get("expected_layout") == "96" and error.get("catalog_layout") == "24" for error in result["errors"])
 
 
+@pytest.mark.deck
 def test_waste_roles_and_physical_fit_are_enforced() -> None:
     tools = _ground_object_draft_tools("waste_roles_fit")
 
@@ -802,6 +811,7 @@ def test_waste_roles_and_physical_fit_are_enforced() -> None:
     assert any("does not physically fit" in error["message"] for error in result["errors"])
 
 
+@pytest.mark.deck
 def test_present_object_draft_rejects_fca_tips_for_mca_workflow() -> None:
     tools = _ground_object_draft_tools("reject_fca_tips")
     labware = _valid_object_labware()
@@ -842,6 +852,7 @@ def _approve_simple_object_draft(path_name: str, *, liquid_class: bool = False) 
     return tools
 
 
+@pytest.mark.deck
 def test_simulate_python_draft_enforces_approved_objects() -> None:
     tools = _approve_simple_object_draft("approved_object_enforcement")
 
@@ -865,6 +876,7 @@ def test_simulate_python_draft_enforces_approved_objects() -> None:
     assert "omits approved labware" in result["message"]
 
 
+@pytest.mark.deck
 def test_simulate_python_draft_enforces_approved_liquid_class_variables() -> None:
     tools = _approve_simple_object_draft("approved_liquid_class_enforcement", liquid_class=True)
 
@@ -883,6 +895,7 @@ def test_simulate_python_draft_enforces_approved_liquid_class_variables() -> Non
     assert result["ok"] is True
 
 
+@pytest.mark.deck
 def test_simulate_python_draft_enforces_approved_phase_volume_variables() -> None:
     tools = _ground_object_draft_tools("approved_phase_volume_enforcement")
     labware = _valid_object_labware()
@@ -931,6 +944,7 @@ def test_simulate_python_draft_enforces_approved_phase_volume_variables() -> Non
     assert result["ok"] is True
 
 
+@pytest.mark.deck
 def test_simulate_python_draft_enforces_trough_fill_volume() -> None:
     tools = _ground_object_draft_tools("trough_fill_contract")
     labware = [
@@ -1027,6 +1041,7 @@ def build_worktable() -> Worktable:
     assert result["ok"] is True
 
 
+@pytest.mark.deck
 def test_authoring_simulator_tools_return_structured_repair_facts() -> None:
     tools = AuthoringToolRegistry(output_dir=Path("build") / "test_prompt_authoring" / "structured_failures")
 
@@ -1078,6 +1093,7 @@ def test_authoring_tools_reject_setup_only_transfer_draft() -> None:
     assert compile_bad["failure_category"] == "python_build_failure"
 
 
+@pytest.mark.deck
 def test_worklist_prompt_intent_accepts_worklist_draft(tmp_path: Path) -> None:
     gwl = tmp_path / "simple.gwl"
     gwl.write_text(
@@ -1114,6 +1130,7 @@ def build_worktable() -> Worktable:
     assert result["compile_ok"] is True
 
 
+@pytest.mark.deck
 def test_prompt_generation_simple_worklist_script(tmp_path: Path) -> None:
     gwl = tmp_path / "simple.gwl"
     gwl.write_text(
@@ -1160,6 +1177,7 @@ def build_worktable() -> Worktable:
     assert result.validation.compile_ok is True
 
 
+@pytest.mark.deck
 def test_simulate_python_draft_defers_intent_check_for_staged_subdraft() -> None:
     """Staged early-stage drafts must not be rejected by the prompt-intent gate.
 
@@ -1329,6 +1347,7 @@ def test_declare_protocol_workflow_normalizes_compact_model_arguments() -> None:
     ]
 
 
+@pytest.mark.deck
 def test_compile_and_simulate_passes_intent_when_satisfied() -> None:
     tools = AuthoringToolRegistry(
         output_dir=Path("build") / "test_prompt_authoring" / "intent_satisfied",
@@ -1342,6 +1361,7 @@ def test_compile_and_simulate_passes_intent_when_satisfied() -> None:
     assert result["intent_check_ok"] is True
 
 
+@pytest.mark.deck
 def test_compile_and_simulate_flags_intent_underfill() -> None:
     tools = AuthoringToolRegistry(
         output_dir=Path("build") / "test_prompt_authoring" / "intent_underfill",

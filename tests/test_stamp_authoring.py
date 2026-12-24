@@ -58,6 +58,7 @@ def build_worktable() -> Worktable:
 '''
 
 
+@pytest.mark.deck
 def test_centered_stamp_compiles_and_preserves_all_48_sample_identities(tmp_path):
     report = AuthoringValidator().validate(stamp_source(), output_dir=tmp_path, stem="stamp", attempt_index=1, prompt=PROMPT)
     assert report.success, report.failure_message
@@ -84,6 +85,7 @@ def test_centered_stamp_compiles_and_preserves_all_48_sample_identities(tmp_path
     assert "<PartialColumns>6</PartialColumns>" in xml
 
 
+@pytest.mark.deck
 @pytest.mark.parametrize("cols", [list(range(7, 13)), list(range(1, 13))])
 def test_right_half_or_whole_plate_cannot_pass_for_center(tmp_path, cols):
     result = AuthoringToolRegistry(output_dir=tmp_path, current_prompt=PROMPT).simulate_python_draft(stamp_source(dest_cols=cols))
@@ -92,17 +94,20 @@ def test_right_half_or_whole_plate_cannot_pass_for_center(tmp_path, cols):
     assert "destination columns [4,5,6,7,8,9]" in result["message"]
 
 
+@pytest.mark.deck
 def test_wrong_stamp_volume_fails_even_without_declared_intent(tmp_path):
     result = AuthoringToolRegistry(output_dir=tmp_path, current_prompt=PROMPT).compile_and_simulate(stamp_source(volume=75))
     assert not result["ok"]
     assert result["simulation_failure_category"] == "intent_not_satisfied"
 
 
+@pytest.mark.deck
 def test_volume_correction_uses_latest_user_value(tmp_path):
     result = AuthoringToolRegistry(output_dir=tmp_path, current_prompt=PROMPT + "\nUse 75 ul instead.").compile_and_simulate(stamp_source(volume=75))
     assert result["ok"], result.get("failure_message")
 
 
+@pytest.mark.deck
 def test_explicit_geometry_correction_supersedes_center_default(tmp_path):
     validator = AuthoringValidator()
     path = tmp_path / "correction.py"
@@ -111,6 +116,7 @@ def test_explicit_geometry_correction_supersedes_center_default(tmp_path):
     assert validator.partial_stamp_intent(wt, PROMPT + "\nUse the right half instead.") is None
 
 
+@pytest.mark.deck
 def test_split_stamp_preserves_geometry_and_total_volume(tmp_path):
     source = stamp_source(volume=25)
     operations = source[source.index('    head.aspirate'):source.index('    head.return_tips')]
@@ -175,6 +181,7 @@ def test_skill_context_refreshes_without_duplicating_system_messages(tmp_path):
     assert "use LiHa instead" in selector.prompts[-1]
 
 
+@pytest.mark.deck
 def test_skills_session_generates_without_default_liquid_class_question(tmp_path):
     class Client:
         def __init__(self):

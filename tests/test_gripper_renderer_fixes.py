@@ -36,6 +36,7 @@ def _build_with_gripper_move() -> Worktable:
     return wt
 
 
+@pytest.mark.deck
 def test_gripper_move_emits_fingers_steps_with_default_labware() -> None:
     wt = _build_with_gripper_move()
     protocol = wt.to_protocol()
@@ -75,6 +76,7 @@ def test_renderer_known_labware_set_is_populated() -> None:
     assert "MCA96, 200ul, Box" in known
 
 
+@pytest.mark.deck
 def test_renderer_auto_fix_coerces_mca_adapter_to_box(tmp_path: Path, capsys) -> None:
     """The auto-fix rewrites `MCA96, 200ul` (adapter) -> `MCA96, 200ul, Box` (tip box).
 
@@ -148,6 +150,7 @@ def test_seeded_ampure_rules_present_in_catalog() -> None:
         )
 
 
+@pytest.mark.deck
 def test_liha_liquid_class_variable_renders_as_expression(tmp_path: Path) -> None:
     wt = Worktable.from_workspace(
         "SAT_Fluent_780_Rev3",
@@ -196,6 +199,7 @@ def test_liha_liquid_class_variable_renders_as_expression(tmp_path: Path) -> Non
     assert "<LiquidClassNameByExpression>LIQUID_CLASS_BEADS</LiquidClassNameByExpression>" in xml_text
 
 
+@pytest.mark.deck
 def test_worktable_loop_renders_as_fluentcontrol_loop_group(tmp_path: Path) -> None:
     wt = Worktable.from_workspace(
         "SAT_Fluent_780_Rev3",
@@ -219,6 +223,7 @@ def test_worktable_loop_renders_as_fluentcontrol_loop_group(tmp_path: Path) -> N
     assert xml_text.count("<WaitStatement>") == 1
 
 
+@pytest.mark.deck
 def test_liha_loop_keeps_offset_expression_and_simulates(tmp_path: Path) -> None:
     wt = Worktable.from_workspace(
         "SAT_Fluent_780_Rev3",

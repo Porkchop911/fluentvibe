@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from fluentvibe.authoring.repair_policy import (
     _REPAIR_POLICIES,
     assert_no_domain_vocabulary,
@@ -226,6 +228,7 @@ class TestGetRepairOptions:
 class TestToolsIntegration:
     """Verify that simulate_python_draft outputs use the new repair policy."""
 
+    @pytest.mark.deck
     def test_simulate_draft_uses_policy_guidance(self):
         from pathlib import Path
 
@@ -269,6 +272,7 @@ def build_worktable() -> Worktable:
         assert result.get("repair_hint") is not None
         assert "higher capacity" in result["repair_hint"].lower() or "split" in result["repair_hint"].lower()
 
+    @pytest.mark.deck
     def test_simulate_draft_source_short_uses_policy(self):
         from pathlib import Path
 

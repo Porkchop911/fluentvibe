@@ -31,9 +31,14 @@ separate engage command.
 from __future__ import annotations
 
 from fluentvibe import (
-    Worktable, Reagent, Layer,
-    Plate96, MagnetRack, Trough,
-    MCA200Box, FCA200Box,
+    FCA200Box,
+    Layer,
+    MagnetRack,
+    MCA200Box,
+    Plate96,
+    Reagent,
+    Trough,
+    Worktable,
 )
 
 # ---------------------------------------------------------------------------

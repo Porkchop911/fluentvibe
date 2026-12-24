@@ -11,7 +11,7 @@ from the deck profile (FLUENTVIBE_PROFILE_DIR); ``head="fca"`` on the ethanol
 overrides the default (ethanol is a bulk liquid -> MCA) and is checked.
 """
 
-from fluentvibe import MCA200Box, MagnetRack, Plate96, Reagent, Trough25mL, Worktable
+from fluentvibe import MagnetRack, MCA200Box, Plate96, Reagent, Trough25mL, Worktable
 from fluentvibe.blocks import mix_wells, release, remove_liquid, separate, stamp
 
 PLATE = "96_ABgene_SuperPlate_Thermo_AB2800"

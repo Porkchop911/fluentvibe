@@ -44,6 +44,7 @@ def _final(wt) -> dict[str, float]:
     )
 
 
+@pytest.mark.deck
 def test_simulate_leaves_authored_labware_untouched():
     wt = _load_example("simple_transfer")
     before = _authored(wt)
@@ -53,6 +54,7 @@ def test_simulate_leaves_authored_labware_untouched():
     assert _final(wt) != before
 
 
+@pytest.mark.deck
 def test_repeated_simulation_is_deterministic():
     wt = _load_example("simple_transfer")
     wt.simulate()
@@ -75,6 +77,7 @@ def test_set_variable_effects_are_in_snapshots_not_the_worktable():
     assert wt.snapshots[-1].variables["cycles"] == 2
 
 
+@pytest.mark.deck
 @pytest.mark.parametrize(
     "example", ["simple_transfer", "loop_conditional", "ampure_cleanup", "normalize_to_target"]
 )

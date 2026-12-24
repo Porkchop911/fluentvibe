@@ -326,6 +326,7 @@ class TestDispatchToolsBranch:
             for message in final["messages"]
         )
 
+    @pytest.mark.deck
     def test_present_object_draft_routes_to_approval(self, registry):
         registry.calls = [
             {"name": "lookup_workspace", "arguments": {}, "result": {"ok": True}},
@@ -388,6 +389,7 @@ class TestDispatchToolsBranch:
             for message in final["messages"]
         )
 
+    @pytest.mark.deck
     def test_staged_simulation_advances_before_final_compile(self, registry):
         registry.calls = [
             {"name": "lookup_workspace", "arguments": {}, "result": {"ok": True}},
@@ -430,6 +432,7 @@ class TestDispatchToolsBranch:
         compile_idx = names.index("compile_and_simulate")
         assert sim_idx < compile_idx, "simulate_python_draft must precede compile_and_simulate"
 
+    @pytest.mark.deck
     def test_staged_simulation_accepts_freely_named_groups(self, registry):
         registry.calls = [
             {"name": "lookup_workspace", "arguments": {}, "result": {"ok": True}},

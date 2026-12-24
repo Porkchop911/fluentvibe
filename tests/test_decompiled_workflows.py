@@ -32,6 +32,7 @@ def _emit_python_checked(tmp_path: Path, name: str, proto) -> Path:
 
 # ── Sample 1: Simple MCA transfer (authored protocol simulation) ───
 
+@pytest.mark.deck
 def test_sample_simple_transfer_simulation() -> None:
     """Simple transfer example: simulate and check report."""
     from examples.simple_transfer import build_worktable
@@ -219,6 +220,7 @@ def test_sample_mixed_with_opaque_coverage(tmp_path: Path) -> None:
 
 # ── Sample 4: Loop/conditional protocol simulation ─────────────────
 
+@pytest.mark.deck
 def test_sample_loop_conditional_simulation() -> None:
     """Loop + conditional example: simulate and verify report counters."""
     from examples.loop_conditional import build_worktable

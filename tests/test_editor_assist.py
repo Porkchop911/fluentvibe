@@ -1,6 +1,8 @@
 """Editor assistance: protocol-aware completion values, Ctrl+I imports/preview, explain grounding."""
 from __future__ import annotations
 
+import pytest
+
 from fluentvibe.copilot.complete import complete_at
 from fluentvibe.copilot.edit import _import_insert_line, _missing_block_imports, edit_region
 from fluentvibe.copilot.explain import explain_region
@@ -92,6 +94,7 @@ def test_edit_adds_the_block_import_and_proposes_the_whole_file():
     assert _missing_block_imports(PROTOCOL, "    mix_wells(wt)") == []
 
 
+@pytest.mark.deck
 def test_explain_selection_gets_the_simulated_state():
     seen = {}
 
@@ -107,6 +110,7 @@ def test_explain_selection_gets_the_simulated_state():
     assert "Work at Nest61mm_Pos 1: 96 well(s) with liquid, 20.0 µl each" in state
 
 
+@pytest.mark.deck
 def test_chat_context_is_grounded_and_short():
     from fluentvibe.copilot.chat import chat_context
 
@@ -122,6 +126,7 @@ def test_chat_context_is_grounded_and_short():
     assert len(ctx["system"]) < 4500
 
 
+@pytest.mark.deck
 def test_chat_proposal_is_checked_like_ctrl_i():
     from fluentvibe.copilot.edit import propose_region
 
@@ -153,6 +158,7 @@ def test_chat_knows_how_fluentcontrol_variables_combine():
     assert "There is no wt.get" in SYSTEM_PROMPT and "SAMPLE_UL * BEAD_RATIO" in SYSTEM_PROMPT
 
 
+@pytest.mark.deck
 def test_a_ratio_variable_becomes_a_runtime_expression():
     from fluentvibe import Worktable
     from fluentvibe.ir.schema import SetVariableStep

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from fluentvibe import FCA1000Box, MCA100Box, Plate96, Reagent, Trough100mL, Worktable
 from fluentvibe.authoring.eval_rubric import score_semantic
 from fluentvibe.authoring.tools import _tip_hygiene_findings
@@ -35,6 +37,7 @@ def _counts(wt):
     return dict(wt.simulation_report.contamination_counts)
 
 
+@pytest.mark.deck
 def test_same_tips_across_sample_columns_is_flagged():
     wt, _, samples, dest, tips = _liha_deck()
     head = wt.liha
@@ -50,6 +53,7 @@ def test_same_tips_across_sample_columns_is_flagged():
     assert first["tip_carries"] == ["Samples:A1"]
 
 
+@pytest.mark.deck
 def test_fresh_tips_per_sample_column_is_clean():
     wt, _, samples, dest, tips = _liha_deck()
     head = wt.liha
@@ -61,6 +65,7 @@ def test_fresh_tips_per_sample_column_is_clean():
     assert _counts(wt) == {}
 
 
+@pytest.mark.deck
 def test_reagent_dispensed_into_samples_from_above_may_reuse_tips():
     wt, buffer, samples, _, tips = _liha_deck()
     head = wt.liha
@@ -72,6 +77,7 @@ def test_reagent_dispensed_into_samples_from_above_may_reuse_tips():
     assert _counts(wt) == {}
 
 
+@pytest.mark.deck
 def test_sample_tip_entering_a_reagent_source_is_flagged():
     wt, buffer, samples, _, tips = _liha_deck()
     head = wt.liha
@@ -82,6 +88,7 @@ def test_sample_tip_entering_a_reagent_source_is_flagged():
     assert _counts(wt) == {CARRYOVER_INTO_SOURCE: 8}
 
 
+@pytest.mark.deck
 def test_sample_lineage_follows_the_liquid():
     # Moving sample A1 to Dest:A1 with fresh tips, then touching Dest:A1 with
     # tips that touched Samples:A1 is the same sample, so it is not flagged.
@@ -95,6 +102,7 @@ def test_sample_lineage_follows_the_liquid():
     assert _counts(wt) == {}
 
 
+@pytest.mark.deck
 def test_returned_mca_tips_remember_what_they_touched():
     wt = Worktable.from_workspace("780_Empty", auto_place=False, protocol_name="MCA reuse")
     wt.group("Setup")
@@ -117,6 +125,7 @@ def test_returned_mca_tips_remember_what_they_touched():
     assert _counts(wt) == {CROSS_SAMPLE: 96}
 
 
+@pytest.mark.deck
 def test_rubric_and_tool_surface_the_findings():
     wt, _, samples, dest, tips = _liha_deck()
     head = wt.liha
@@ -135,6 +144,7 @@ def test_rubric_and_tool_surface_the_findings():
     assert "fresh tips" in hygiene["hint"]
 
 
+@pytest.mark.deck
 def test_no_analyte_means_no_findings_and_na():
     wt, buffer, _, dest, tips = _liha_deck()
     head = wt.liha

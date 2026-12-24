@@ -160,6 +160,7 @@ def test_immobilization_does_not_bring_spri():
     assert "family-bead-cleanup-spri" not in chosen
 
 
+@pytest.mark.deck
 def test_complete_example_simulates_strict():
     text = (SKILLS / "api" / "core-worktable-api.md").read_text(encoding="utf-8")
     code = next(c for c in CODE.findall(text) if "def build_worktable" in c)

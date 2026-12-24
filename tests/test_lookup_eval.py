@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from fluentvibe.authoring.graph import GraphState, build_authoring_graph
@@ -10,6 +11,7 @@ from fluentvibe.authoring.lookup_eval import run_lookup_eval, write_lookup_eval_
 from fluentvibe.authoring.tools import AuthoringToolRegistry
 
 
+@pytest.mark.deck
 def test_lookup_eval_records_model_and_dispatched_calls(tmp_path: Path) -> None:
     report = run_lookup_eval(output_dir=tmp_path)
 

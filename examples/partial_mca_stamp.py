@@ -1,6 +1,6 @@
 """Stamp 50 uL from PlateA columns 1-6 into PlateB columns 4-9 on the 1080 deck."""
 
-from fluentvibe import Worktable, Plate96, MCA100Box, Reagent
+from fluentvibe import MCA100Box, Plate96, Reagent, Worktable
 
 
 def build_worktable() -> Worktable:

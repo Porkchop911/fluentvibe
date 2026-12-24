@@ -256,6 +256,7 @@ def test_explicit_workspace_override_does_not_bind_current_snapshot(
     ) is None
 
 
+@pytest.mark.deck
 def test_ampure_snapshot_draft_compiles_and_simulates_under_manual_output() -> None:
     out = Path("build") / "manual_coop_test150526" / "pytest_ampure_snapshot"
     tools = AuthoringToolRegistry(output_dir=out)
@@ -389,6 +390,7 @@ def test_provider_message_normalization_coalesces_system_and_keeps_tool_history(
     assert normalized[1:] == history[2:]
 
 
+@pytest.mark.deck
 def test_session_resumes_after_clarification_and_compiles() -> None:
     draft = _valid_draft()
     client = FakeClient([

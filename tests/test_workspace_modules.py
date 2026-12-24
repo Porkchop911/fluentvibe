@@ -3,6 +3,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
@@ -10,6 +12,7 @@ from fluentvibe import MagnetRack, MCA100Box, Plate96, Reagent, Worktable  # noq
 from fluentvibe.authoring.workspace_modules import SPRI_MODULE_SOURCE  # noqa: E402
 
 
+@pytest.mark.deck
 def test_spri_cleanup_handles_analyte_only_seeded_sample() -> None:
     namespace: dict[str, object] = {}
     exec(SPRI_MODULE_SOURCE, namespace)  # noqa: S102 - trusted module source fixture
@@ -67,6 +70,7 @@ def test_spri_cleanup_handles_analyte_only_seeded_sample() -> None:
     assert sample_a1.bead_phase is not None and sample_a1.bead_phase.present
 
 
+@pytest.mark.deck
 def test_spri_marker_keeps_bulk_volume_for_20ul_supernatant() -> None:
     namespace: dict[str, object] = {}
     exec(SPRI_MODULE_SOURCE, namespace)  # noqa: S102 - trusted module source fixture
