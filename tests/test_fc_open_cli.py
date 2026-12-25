@@ -34,3 +34,17 @@ def test_fc_open_build_failure_is_structured_and_does_not_open_ui(monkeypatch, c
     assert not result["opened"]
     assert result["load_error"] == "Missing return wt"
     assert result["findings"] == []
+
+
+def test_compile_says_when_the_checksum_is_missing(tmp_path, monkeypatch, capsys):
+    class Worktable:
+        name = "demo"
+
+        def compile(self, path):
+            return path
+
+    monkeypatch.setattr("fluentvibe.cli._load_protocol", lambda path: Worktable())
+    for core, noted in ((None, True), (object(), False)):
+        monkeypatch.setattr("fluentvibe.catalog.fc_install.shared_core", lambda core=core: core)
+        assert main(["compile", str(tmp_path / "protocol.py")]) == 0
+        assert ("no valid checksum" in capsys.readouterr().err) is noted

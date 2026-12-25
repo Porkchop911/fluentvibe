@@ -438,10 +438,15 @@ def main(argv: Optional[list[str]] = None) -> int:
 
 
 def _cmd_compile(args) -> int:
+    from .catalog.fc_install import shared_core
+
     wt = _load_protocol(args.input)
     output = args.output or args.input.with_suffix(".xscr")
     wt.compile(output)
     print(f"Compiled {wt.name} -> {output}")
+    if shared_core() is None:
+        print("Note: the script has no valid checksum, because the fluentcontrol_core helper is not installed. "
+              "FluentControl may refuse to load it.", file=sys.stderr)
     return 0
 
 

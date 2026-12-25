@@ -78,7 +78,7 @@ Python  ->  protocol steps  ->  simulator  ->  .xscr script for FluentControl
 FluentVibe is an active preview, public since May 2026. More than 1,000 automated tests run on Windows for every change.
 
 - Simulation checks the modelled liquid and deck. It says nothing about chemistry, collisions or whether the instrument is ready. Review and validate every script in FluentControl and on your own setup before running it.
-- Compiling, the labware catalog and deck profiles need a licensed FluentControl installation.
+- Compiling, the labware catalog and deck profiles need a licensed FluentControl installation. The checksum in a compiled script comes from a helper package that isn't public yet. Without it, `fluentvibe compile` says so, and FluentControl may refuse the script.
 - Which commands are covered is listed in the [capability matrix](docs/capability-matrix.md).
 - FluentVibe is not affiliated with Tecan. The source is visible for review, and no open-source license has been granted yet ([notice](NOTICE.md)).
 

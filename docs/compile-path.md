@@ -166,9 +166,10 @@ def rewrite_checksum_in_place(path) -> bool:
 `Worktable.compile()` calls this after writing the XML. It bridges to the
 upstream `fluentcontrol_core` library which knows how FluentControl computes
 its file checksum and rewrites the `<Checksum>` element in place. If
-`fluentcontrol_core` isn't importable, the call is a silent no-op — the
-file is still valid XML, just without a final checksum value (FluentControl
-will recompute on first load).
+`fluentcontrol_core` isn't importable, the file is still valid XML, but
+without a valid checksum. FluentControl may then refuse to load it (see
+[deployment.md](deployment.md)), and `fluentvibe compile` prints a note.
+The helper is a separate package that isn't public yet.
 
 ## `Worktable.compile()`
 
