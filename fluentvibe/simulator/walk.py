@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import itertools
 import operator
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -55,8 +56,9 @@ from ..ir.schema import (
     WaitStep,
     WorklistImportStep,
 )
-from ..labware.base import Labware, Layer
+from ..labware.base import Labware
 from ..labware.tipboxes import TipBox
+from ..liquid import Layer, draw, mix, pour, unmixed
 from . import worklist_sim
 from .contamination import ContaminationTracker
 from .invariants import (
@@ -72,6 +74,12 @@ from .invariants import (
 )
 from .report import EffectKind, SimulationFailure, SimulationReport, StepCoverage
 from .snapshots import take_snapshot
+
+# A dispense at least this many times larger than what the well holds mixes it, as a wash does with
+# the residue under it. Anything smaller stays a layer of its own until a mix step.
+_RINSE_RATIO = 2.0
+# Bead buffer below this share of the eluent no longer binds: the well is being eluted.
+_BINDING_SHARE = 0.25
 
 if TYPE_CHECKING:
     from ..worktable import Worktable
@@ -107,6 +115,7 @@ class Simulator:
         self._source_requested_by_well_ul: dict[str, dict[str, float]] = {}
         self._report = SimulationReport()
         self._contamination = ContaminationTracker()
+        self._blends = itertools.count(1)  # numbers for liquids that have been mixed
         # Initial-state reagents declared via fill_all() etc. live on the
         # author-side Labware. We deep-copy them into the twin at place time.
         self._step_index = 0
@@ -740,8 +749,7 @@ class Simulator:
             return
         wells = self._select_mca_columns(self._iter_aspirate_wells(target), getattr(step, "columns", None))
         for tip, well in zip(self._mca_tips, wells):
-            self._validate_mix_one(target, well, volume, tip)
-            self._mix_equilibrate(target, well)
+            self._mix_one(target, well, volume, tip)
 
     def _on_empty_tips(self, step: Mca384EmptyTipsStep) -> None:
         if not self._mca_tips:
@@ -855,8 +863,7 @@ class Simulator:
             self._warn(coverage_message)
         for ch, well in self._liha_wells(target, step.well_offset, step.selection):
             tip = self._require_liha_tip(ch, "Mix")
-            self._validate_mix_one(target, well, volume, tip)
-            self._mix_equilibrate(target, well)
+            self._mix_one(target, well, volume, tip)
 
     def _on_liha_empty_tips(self, step: LihaEmptyTipsStep) -> None:
         target = self._twin.get(step.labware_name)
@@ -1149,49 +1156,45 @@ class Simulator:
 
     def _aspirate_one(self, labware: Labware, well, volume_ul: float, tip: Tip) -> None:
         # A magnet never withholds liquid from a tip — it only immobilises the
-        # magnetic beads (and analyte bound to them). So liquid always draws
-        # top-down across ALL layers, magnetized or not. Bead retention vs.
+        # magnetic beads (and analyte bound to them). Bead retention vs.
         # entrainment is handled separately via the well's bead phase.
         is_mag = labware.is_magnetized
-        remaining = volume_ul
-        if remaining <= 0:
+        if volume_ul <= 0:
             return
         self._contamination.on_contact(
             labware, well, tip, operation="Aspirate",
             step=self._current_step, step_index=self._step_index,
         )
         free_before = well.volume_ul
-        # Walk liquid layers top-down — nothing is skipped for magnetization.
-        i = len(well.layers) - 1
-        while remaining > 0 and i >= 0:
-            layer = well.layers[i]
-            take = min(layer.volume_ul, remaining)
-            layer.volume_ul -= take
-            remaining -= take
-            tip.layers.append(Layer(reagent=layer.reagent, volume_ul=take))
-            if layer.volume_ul <= 1e-9:
-                # Remove the now-empty layer; index unchanged for next iter.
-                del well.layers[i]
-            i -= 1
+        names = unmixed(well.layers)
+        if len(names) > 1 and volume_ul < free_before - 1e-6 and "waste" not in labware.label.lower():
+            self._warn(
+                f"Aspirate: {labware.label!r} holds liquids that were not mixed ({' over '.join(names)}). "
+                "The tip takes the upper one first; add a mix step if this should be one liquid.")
+        # From the surface down; a mixed liquid gives a share of every component.
+        drawn = draw(well.layers, volume_ul)
+        remaining = volume_ul - sum(layer.volume_ul for layer in drawn)
+        if is_mag:
+            for layer in drawn:
+                layer.bead_free = layer.bead_free or layer.reagent.carries_beads
         # Bead phase: the magnet holds beads + bound analyte in the well; off
         # the magnet (beads suspended) a draw entrains them into the tip in
         # proportion to the free liquid removed. Modelled silently in state.
         bp = getattr(well, "bead_phase", None)
-        if bp is not None and bp.present and not is_mag and free_before > 1e-9:
-            drawn = free_before - well.volume_ul
-            frac = max(0.0, min(1.0, drawn / free_before))
-            if frac > 1e-9 and bp.bound:
-                for bl in list(bp.bound):
-                    moved = bl.volume_ul * frac
-                    if moved <= 1e-9:
-                        continue
-                    tip.layers.append(Layer(reagent=bl.reagent, volume_ul=moved))
-                    bl.volume_ul -= moved
-                bp.bound = [b for b in bp.bound if b.volume_ul > 1e-9]
+        if bp is not None and bp.present and not is_mag and drawn:
+            tip.beads = True
+            share = min(1.0, (free_before - well.volume_ul) / free_before)
+            for bl in bp.bound:
+                drawn.append(Layer(reagent=bl.reagent, volume_ul=bl.volume_ul * share))
+                bl.volume_ul *= 1 - share
+            if bp.bound:
+                mix(drawn, next(self._blends))
+            bp.bound = [b for b in bp.bound if b.volume_ul > 1e-9]
             if well.volume_ul <= 1e-9:
                 # The last of the liquid left, carrying the beads with it.
                 bp.present = False
                 bp.bound = []
+        pour(tip.layers, drawn)
         if remaining > 1e-6:
             raise _with_sim_details(
                 InsufficientVolumeError(
@@ -1308,25 +1311,20 @@ class Simulator:
                 capacity_ul=well.max_volume_ul,
             )
         self._contamination.on_deliver(labware, well, tip)
-        # Tip dispenses FIFO (bottom of tip's layer stack first).
-        remaining = volume_ul
-        deposited_bead_carrier = False
-        while remaining > 0 and tip.layers:
-            layer = tip.layers[0]
-            take = min(layer.volume_ul, remaining)
-            layer.volume_ul -= take
-            remaining -= take
-            well.add_layer(layer.reagent, take)
-            if layer.reagent.carries_beads:
-                deposited_bead_carrier = True
-            if layer.volume_ul <= 1e-9:
-                del tip.layers[0]
-        self._contamination.after_release(tip)
+        # Last in, first out: the orifice releases what was aspirated last.
+        before = well.volume_ul
+        portion = draw(tip.layers, volume_ul)
+        pour(well.layers, portion)
+        if 1e-9 < before <= volume_ul / _RINSE_RATIO:
+            mix(well.layers, next(self._blends))
+        deposited_beads = tip.beads or any(
+            layer.reagent.carries_beads and not layer.bead_free for layer in portion)
+        self._after_release(tip)
         if tip.volume_ul <= 1e-9:
             self._last_tip_emptying = f"dispense into {labware.label!r}"
-        # A bead-carrier reagent landing in a well establishes (or refreshes)
-        # the well's bead phase. Suspended unless the plate is magnetized.
-        if deposited_bead_carrier:
+        # Beads landing in a well establish (or refresh) the well's bead phase.
+        # Suspended unless the plate is magnetized.
+        if deposited_beads:
             from ..labware.base import BeadPhase
 
             if getattr(well, "bead_phase", None) is None:
@@ -1340,21 +1338,24 @@ class Simulator:
     def _empty_tip_one(self, tip: Tip | None, volume_ul: float, well=None) -> None:
         if tip is None:
             return
-        remaining = tip.volume_ul if volume_ul <= 0 else min(volume_ul, tip.volume_ul)
-        while remaining > 0 and tip.layers:
-            layer = tip.layers[0]
-            take = min(layer.volume_ul, remaining)
-            layer.volume_ul -= take
-            remaining -= take
-            if well is not None:
-                well.add_layer(layer.reagent, take)
-            if layer.volume_ul <= 1e-9:
-                del tip.layers[0]
-        self._contamination.after_release(tip)
+        portion = draw(tip.layers, tip.volume_ul if volume_ul <= 0 else volume_ul)
+        if well is not None:
+            pour(well.layers, portion)
+        self._after_release(tip)
 
-    def _validate_mix_one(self, labware: Labware, well, volume_ul: float, tip: Tip) -> None:
+    def _after_release(self, tip: Tip) -> None:
+        self._contamination.after_release(tip)
+        if tip.volume_ul <= 1e-9:
+            tip.beads = False
+
+    def _mix_one(self, labware: Labware, well, volume_ul: float, tip: Tip) -> None:
         if volume_ul <= 0:
             return
+        self._validate_mix_one(labware, well, volume_ul, tip)
+        self._mix_equilibrate(labware, well)
+        mix(well.layers, next(self._blends))
+
+    def _validate_mix_one(self, labware: Labware, well, volume_ul: float, tip: Tip) -> None:
         self._contamination.on_contact(
             labware, well, tip, operation="Mix",
             step=self._current_step, step_index=self._step_index,
@@ -1382,15 +1383,14 @@ class Simulator:
     def _mix_equilibrate(self, labware: Labware, well) -> None:
         """A mix is the only equilibrating event for the bead phase.
 
-        Off the magnet (beads suspended): an ``analyte`` in the free liquid
-        binds to the beads; conversely, if an ``eluent`` is present and the
-        beads carry bound analyte, the analyte is released back into the free
-        liquid. On the magnet the beads are pelleted — a mix cannot
-        re-suspend them, so it only records that state. Bind/release tracks
-        analyte *association* with the beads; the bulk liquid (sample buffer,
-        bead suspension, eluent) stays liquid, so supernatant/eluate volume
-        accounting is unaffected. Authors model the captured species as a
-        small ``analyte`` reagent distinct from the bulk ``plain`` buffer.
+        Off the magnet (beads suspended) an ``analyte`` in the free liquid
+        binds to the beads. Once an ``eluent`` has replaced the bead buffer,
+        a mix releases it instead. On the magnet the beads are pelleted — a
+        mix cannot re-suspend them, so it only records that state. Bind and
+        release track analyte *association* with the beads; the bulk liquid
+        stays liquid, so supernatant and eluate volumes are unaffected.
+        Authors model the captured species as a small ``analyte`` reagent
+        distinct from the bulk ``plain`` buffer.
         """
         bp = getattr(well, "bead_phase", None)
         if bp is None or not bp.present:
@@ -1399,6 +1399,13 @@ class Simulator:
             bp.suspended = False
             return
         bp.suspended = True
+        eluent_ul = sum(layer.volume_ul for layer in well.layers if layer.reagent.is_eluent)
+        bead_buffer_ul = sum(layer.volume_ul for layer in well.layers if layer.reagent.carries_beads)
+        if eluent_ul > 0 and bead_buffer_ul < _BINDING_SHARE * eluent_ul:
+            for b in bp.bound:
+                well.add_layer(b.reagent, b.volume_ul)
+            bp.bound = []
+            return
         free_analyte = [layer for layer in well.layers if layer.reagent.is_analyte]
         if free_analyte:
             analyte_ul = sum(layer.volume_ul for layer in free_analyte)
@@ -1423,13 +1430,8 @@ class Simulator:
                     free_volume_ul=free_ul,
                     max_marker_volume_ul=marker_limit_ul,
                 )
-            for layer in free_analyte:
-                bp.bound.append(Layer(reagent=layer.reagent, volume_ul=layer.volume_ul))
-                well.layers.remove(layer)
-        elif bp.bound and any(layer.reagent.is_eluent for layer in well.layers):
-            for b in list(bp.bound):
-                well.add_layer(b.reagent, b.volume_ul)
-            bp.bound = []
+            bp.bound += [Layer(reagent=layer.reagent, volume_ul=layer.volume_ul) for layer in free_analyte]
+            well.layers = [layer for layer in well.layers if not layer.reagent.is_analyte]
 
     def _iter_aspirate_wells(self, labware: Labware):
         if labware.wells:

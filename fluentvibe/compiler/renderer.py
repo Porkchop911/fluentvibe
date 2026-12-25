@@ -17,7 +17,6 @@ from ..catalog.fc_install import rewrite_checksum_in_place
 from ..instrument import apply_instrument
 from ..ir.schema import (
     STEP_TO_COMMAND_ID,
-    AddLabwareStep,
     ConditionalStep,
     ExecuteWorklistStep,
     GenericStep,
@@ -26,7 +25,6 @@ from ..ir.schema import (
     LoopStep,
     Protocol,
     ScriptGroupStep,
-    SetVariableStep,
     Step,
     StepType,
     VariableMapping,
@@ -228,19 +226,10 @@ class Renderer:
         self._labware_types = {}
         self._labware_placements = {}
 
-        # Deck-compatibility normalization for transfers onto magnet cover sites.
-        # This is protocol-agnostic and only applies when a protocol includes such transfers.
-        self._normalize_for_magnet_cover_site(protocol)
-
-        # Auto-correct labware type names that are close but not exact matches
-        # to known names in the database. The LLM frequently produces approximate
-        # names (e.g. "50ml SBS MCA96" instead of "60ml SBS MCA96").
-        self._normalize_labware_names(protocol)
-        # After normalization, any add_labware whose catalog still isn't in the
-        # database is a hard failure — surface a "did you mean X?" hint so the
-        # authoring loop can repair on the next draft instead of producing a
-        # silently-broken .xscr that FluentControl rejects at load time.
+        # The script must be the protocol that was simulated, so nothing is corrected
+        # here. Names FluentControl would reject are errors that say what to use instead.
         self._validate_catalog_names_known(protocol)
+        self._validate_tip_boxes(protocol)
 
         # Pre-scan set_variable steps to build variable value map
         # (needed to resolve variable references in labware types, e.g. DitiType)
@@ -2046,7 +2035,7 @@ class Renderer:
         return result
 
     # ------------------------------------------------------------------
-    # Labware-name fuzzy correction
+    # Labware names
     # ------------------------------------------------------------------
 
     _KNOWN_LABWARE_NAMES: Optional[set] = None
@@ -2074,338 +2063,48 @@ class Renderer:
         return cls._KNOWN_LABWARE_NAMES
 
     @classmethod
-    def _fuzzy_match_labware(cls, name: str, cutoff: float = 0.6) -> Optional[str]:
-        """Return the closest labware name from the DB if similarity >= cutoff."""
-        known = cls._get_known_labware_set()
-        if not known or not name:
-            return None
-        matches = difflib.get_close_matches(name, known, n=1, cutoff=cutoff)
-        return matches[0] if matches else None
+    def _walk_steps(cls, steps):
+        for step in steps or ():
+            yield step
+            for branch in ("steps", "then_steps", "else_steps"):
+                yield from cls._walk_steps(getattr(step, branch, None))
 
-    def _normalize_labware_names(self, protocol: Protocol) -> None:
-        """Auto-correct labware type names that are close but not exact DB matches.
-
-        Walks all add_labware steps (literal labware_type) and set_variable steps
-        (values that look like labware types) and replaces approximate names with the
-        closest DB match. This fixes the most common FluentControl validation error
-        category without requiring the LLM to be perfectly accurate.
-        """
-        known = self._get_known_labware_set()
-
-        corrections: list[tuple[str, str]] = []  # (old, new) for logging
-        variable_names = {str(v) for v in (protocol.variables or []) if isinstance(v, str)}
-
-        def _iter_steps_recursive(steps):
-            for st in steps or []:
-                yield st
-                if self._step_type_name(st) == "loop":
-                    yield from _iter_steps_recursive(getattr(st, "steps", []) or [])
-
-        def _try_correct(value: str) -> str:
-            if not value or value in known:
-                return value
-            # Skip values that look like pure numbers or expressions
-            stripped = value.strip()
-            if not stripped or stripped.replace(".", "").replace("-", "").isdigit():
-                return value
-            # Skip protocol variable references (e.g., "MagnetPlateType")
-            if stripped in variable_names or stripped.endswith("Type"):
-                return value
-            # Skip expression-like values
-            if any(ch in stripped for ch in "()+-*/="):
-                return value
-            match = self._fuzzy_match_labware(stripped)
-            if match and match != stripped:
-                corrections.append((stripped, match))
-                return match
-            return value
-
-        def _prefer_tip_variant(value: str, family: str) -> str:
-            """Coerce common tip-type near-misses to runnable variants."""
-            if not value:
-                return value
-            low = value.lower()
-            if family == "mca":
-                if "mca" not in low:
-                    return value
-                # Collect valid MCA96 Box candidates from known labware. Sort by
-                # length so the canonical short name (e.g. "MCA96, 200ul, Box")
-                # is preferred over longer variants ("MCA96, 200ul Wide, Box",
-                # "MCA96, 200ul Wide Filtered, Box", etc.).
-                candidates = sorted(
-                    (n for n in known if "mca96" in n.lower() and "box" in n.lower()),
-                    key=lambda n: (len(n), n),
-                )
-                # If already a valid MCA96 Box type, no correction needed
-                if value in candidates:
-                    return value
-                # Correct MCA384 types or MCA96 types missing 'Box' suffix
-                preferred_tokens = ["1000ul", "200ul", "100ul", "50ul", "10ul"]
-                for tok in preferred_tokens:
-                    if tok in low:
-                        for cand in candidates:
-                            if tok in cand.lower():
-                                corrections.append((value, cand))
-                                return cand
-                for fallback in ("MCA96, 100ul, Box", "MCA96, 200ul, Box"):
-                    if fallback in known:
-                        corrections.append((value, fallback))
-                        return fallback
-            if family == "fca":
-                if "fca" not in low or "sbs" in low:
-                    return value
-                # Sort candidates by length so the canonical short name (e.g.
-                # "FCA, 1000ul SBS") is preferred over longer filtered/wide
-                # variants.
-                candidates = sorted(
-                    (n for n in known if "fca" in n.lower() and "sbs" in n.lower()),
-                    key=lambda n: (len(n), n),
-                )
-                preferred_tokens = ["1000ul", "200ul", "50ul", "10ul"]
-                matched_token = next((tok for tok in preferred_tokens if tok in low), "")
-                for tok in preferred_tokens:
-                    if tok in low:
-                        for cand in candidates:
-                            if tok in cand.lower():
-                                corrections.append((value, cand))
-                                return cand
-                for fallback in ("FCA, 1000ul SBS", "FCA, 200ul SBS"):
-                    if fallback in known or (matched_token and matched_token in fallback.lower()):
-                        corrections.append((value, fallback))
-                        return fallback
-            return value
-
-        # Identify tip labels actually used by operations so we can coerce to compatible variants.
-        mca_tip_labels: set[str] = set()
-        fca_tip_labels: set[str] = set()
+    def _placements(self, protocol: Protocol):
+        """Every placed labware with its catalog name, variables resolved."""
+        defaults = getattr(protocol, "variable_defaults", {}) or {}
         for group in protocol.groups:
-            for step in _iter_steps_recursive(group.steps):
-                stype = self._step_type_name(step)
-                label = getattr(step, "labware_name", None)
-                if not isinstance(label, str) or not label:
-                    continue
-                if stype in {"pick_up_tips", "set_tips_back"}:
-                    mca_tip_labels.add(label)
-                elif stype in {"liha_get_tips", "liha_drop_tips"}:
-                    fca_tip_labels.add(label)
-
-        add_by_label: dict[str, AddLabwareStep] = {}
-        set_var_by_name: dict[str, SetVariableStep] = {}
-        default_var_values = getattr(protocol, "variable_defaults", {}) or {}
-        for group in protocol.groups:
-            for step in group.steps:
-                stype = self._step_type_name(step)
-                if stype == "add_labware":
-                    add_by_label[step.label] = step
-                elif stype == "set_variable":
-                    set_var_by_name[step.variable_name] = step
-
-        for label in mca_tip_labels:
-            add_step = add_by_label.get(label)
-            if not add_step:
-                continue
-            src = add_step.labware_type
-            if src in set_var_by_name and isinstance(set_var_by_name[src].value, str):
-                set_var_by_name[src].value = _prefer_tip_variant(str(set_var_by_name[src].value), "mca")
-            elif src in default_var_values and isinstance(default_var_values[src], str):
-                default_var_values[src] = _prefer_tip_variant(str(default_var_values[src]), "mca")
-            else:
-                add_step.labware_type = _prefer_tip_variant(str(src), "mca")
-
-        for label in fca_tip_labels:
-            add_step = add_by_label.get(label)
-            if not add_step:
-                continue
-            src = add_step.labware_type
-            if src in set_var_by_name and isinstance(set_var_by_name[src].value, str):
-                set_var_by_name[src].value = _prefer_tip_variant(str(set_var_by_name[src].value), "fca")
-            elif src in default_var_values and isinstance(default_var_values[src], str):
-                default_var_values[src] = _prefer_tip_variant(str(default_var_values[src]), "fca")
-            else:
-                add_step.labware_type = _prefer_tip_variant(str(src), "fca")
-
-        for group in protocol.groups:
-            for step in _iter_steps_recursive(group.steps):
-                stype = self._step_type_name(step)
-                if stype == "add_labware" and step.labware_type:
-                    step.labware_type = _try_correct(step.labware_type)
-                elif stype == "set_variable" and isinstance(step.value, str):
-                    var_name = (step.variable_name or "").lower()
-                    if any(tok in var_name for tok in ("type", "labware", "plate", "tip", "reservoir", "trough")):
-                        step.value = _try_correct(step.value)
-
-        for var_name, value in list(default_var_values.items()):
-            if not isinstance(value, str):
-                continue
-            low_name = str(var_name).lower()
-            if any(tok in low_name for tok in ("type", "labware", "plate", "tip", "reservoir", "trough")):
-                default_var_values[var_name] = _try_correct(value)
-
-        if corrections:
-            for old, new in corrections:
-                print(f"  [labware-fix] '{old}' -> '{new}'")
+            for step in self._walk_steps(group.steps):
+                if self._step_type_name(step) == "add_labware" and isinstance(step.labware_type, str):
+                    name = step.labware_type.strip()
+                    value = defaults.get(name)
+                    yield step, value.strip() if isinstance(value, str) else name
 
     def _validate_catalog_names_known(self, protocol: Protocol) -> None:
         known = self._get_known_labware_set()
         if not known:
             return
-        variable_names = {str(v) for v in (protocol.variables or []) if isinstance(v, str)}
-        default_var_values = getattr(protocol, "variable_defaults", {}) or {}
-
-        def _iter_steps_recursive(steps):
-            for st in steps or []:
-                yield st
-                if self._step_type_name(st) == "loop":
-                    yield from _iter_steps_recursive(getattr(st, "steps", []) or [])
-
-        def _resolve(value: str) -> str:
-            if value in variable_names:
-                resolved = default_var_values.get(value)
-                if isinstance(resolved, str):
-                    return resolved
-            return value
-
-        def _suggestions(name: str) -> str:
-            matches = difflib.get_close_matches(name, known, n=3, cutoff=0.6)
-            return ", ".join(f"'{m}'" for m in matches) if matches else ""
-
-        for group in protocol.groups:
-            for step in _iter_steps_recursive(group.steps):
-                if self._step_type_name(step) != "add_labware":
-                    continue
-                raw = step.labware_type
-                if not isinstance(raw, str) or not raw.strip():
-                    continue
-                resolved = _resolve(raw.strip())
-                if resolved in known:
-                    continue
-                if any(ch in resolved for ch in "()+-*/="):
-                    continue
-                suggestions = _suggestions(resolved)
-                label = getattr(step, "label", None) or "?"
-                hint = f" Did you mean {suggestions}?" if suggestions else ""
-                raise RenderError(
-                    f"Unknown labware catalog {resolved!r} for placement {label!r}.{hint}"
-                )
-
-    def _normalize_for_magnet_cover_site(self, protocol: Protocol) -> None:
-        """Best-effort normalization to reduce common FluentControl validation failures.
-
-        If a protocol transfers a plate onto a magnet plate position (which the renderer turns
-        into a GetCoverSiteName/GetCoverSiteIndex transfer), FluentControl may reject some plate
-        types on that cover-site carrier. We force those plate types to the local known-good
-        ABgene SuperPlate used in passing reference methods.
-        """
-        DESIRED = "96_ABgene_SuperPlate_Thermo_AB2800"
-
-        # Find labware placements from the worktable setup group.
-        setup_group = None
-        for g in protocol.groups:
-            if "worktable" in (g.name or "").lower():
-                setup_group = g
-                break
-        if setup_group is None:
-            return
-
-        add_by_label: dict[str, AddLabwareStep] = {}
-        magnet_sites: set[tuple[str, int]] = set()
-        magnets: list[AddLabwareStep] = []
-        for st in setup_group.steps:
-            if self._step_type_name(st) != "add_labware":
+        variables = {str(v) for v in (protocol.variables or [])}
+        for step, name in self._placements(protocol):
+            # A variable without a default, or an expression, is only known at run time.
+            if not name or name in known or name in variables or any(ch in name for ch in "()+-*/="):
                 continue
-            label = st.label or ""
-            add_by_label[label] = st
-            # Heuristic magnet detection (works even before variable resolution).
-            lt = (st.labware_type or "").lower()
-            is_magnet = ("magnet" in (label or "").lower()) or any(k in lt for k in ("alpaqua", "magniflex", "magnet", "lv_alpaqua"))
-            if not is_magnet:
-                continue
-            try:
-                magnet_sites.add((st.location, int(st.position)))
-                magnets.append(st)
-            except Exception:
-                continue
-        if not magnet_sites:
-            return
+            close = difflib.get_close_matches(name, known, n=3, cutoff=0.6)
+            hint = f" Did you mean {', '.join(map(repr, close))}?" if close else ""
+            raise RenderError(f"Unknown labware catalog {name!r} for placement {step.label!r}.{hint}")
 
-        # Local fluent methods typically place the Alpaqua magnet on Nest61mm_Pos position 3.
-        # If the model placed it elsewhere (commonly pos 7) the resulting cover site can be out of LiHa range.
-        # Relocate it to pos 3 when possible and patch any transfers targeting the old position.
-        try:
-            occ_n61 = {
-                (st.location, int(st.position)): st
-                for st in setup_group.steps
-                if self._step_type_name(st) == "add_labware" and st.location and str(st.position).isdigit()
-            }
-        except Exception:
-            occ_n61 = {}
-        for m in magnets:
-            if (m.location or "") != "Nest61mm_Pos":
-                continue
-            try:
-                old_pos = int(m.position)
-            except Exception:
-                continue
-            preferred_pos = 3
-            if old_pos == preferred_pos:
-                continue
-            if ("Nest61mm_Pos", preferred_pos) in occ_n61:
-                continue
-            # Move magnet
-            m.position = preferred_pos
-            # Patch transfers that moved labware onto the magnet position.
-            for g in protocol.groups:
-                for st in g.steps:
-                    if self._step_type_name(st) == "rga_transfer_labware" and (st.destination_location or "") == "Nest61mm_Pos":
-                        try:
-                            if int(st.destination_site) == old_pos:
-                                st.destination_site = preferred_pos
-                        except Exception:
-                            continue
-            # Update occupancy and magnet site set.
-            magnet_sites.discard(("Nest61mm_Pos", old_pos))
-            magnet_sites.add(("Nest61mm_Pos", preferred_pos))
-
-        # Collect all transfers whose destination is one of the magnet sites.
-        moved_labels: set[str] = set()
-        for g in protocol.groups:
-            for st in g.steps:
-                if self._step_type_name(st) != "rga_transfer_labware":
-                    continue
-                try:
-                    dst = (st.destination_location, int(st.destination_site))
-                except Exception:
-                    continue
-                if dst in magnet_sites:
-                    moved_labels.add(st.labware_name)
-        if not moved_labels:
-            return
-
-        # Helper: override variable assignments (or direct labware_type literals).
-        def _override_type(name_or_type: str) -> None:
-            # If it's a variable, prefer updating set_variable steps.
-            if name_or_type in protocol.variables or name_or_type.endswith("Type"):
-                for g in protocol.groups:
-                    for s in g.steps:
-                        if self._step_type_name(s) == "set_variable" and s.variable_name == name_or_type:
-                            s.value = DESIRED
-                            break
-                # Ensure variable is declared even if the model forgot it.
-                if name_or_type not in protocol.variables:
-                    protocol.variables.append(name_or_type)
-                return
-
-        for lbl in moved_labels:
-            add = add_by_label.get(lbl)
-            if not add:
-                continue
-            lw_type = add.labware_type or ""
-            if isinstance(lw_type, str):
-                # If literal is the problematic default, replace directly.
-                if lw_type.strip() == "96 Well Flat":
-                    add.labware_type = DESIRED
-                    continue
-                _override_type(lw_type)
+    def _validate_tip_boxes(self, protocol: Protocol) -> None:
+        """A tip has a catalog entry of its own besides the box it comes in. FluentControl accepts the
+        name on the deck, but only picks up from a box ("No DiTi-Labware ... found")."""
+        known = self._get_known_labware_set()
+        picked_up = {
+            step.labware_name
+            for group in protocol.groups for step in self._walk_steps(group.steps)
+            if self._step_type_name(step) in ("pick_up_tips", "liha_get_tips")
+        }
+        for step, name in self._placements(protocol):
+            box = next((b for b in (f"{name}, Box", f"{name} SBS") if b in known), None)
+            if step.label in picked_up and box:
+                raise RenderError(f"{step.label!r}: {name!r} is a single tip, not a tip box. Use {box!r}.")
 
     def _resolve_liquid_class_guid(self, name: str) -> str:
         """Look up a liquid-class GUID by name.

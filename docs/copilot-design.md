@@ -1,6 +1,7 @@
 # fluentvibe Copilot — Design Brainstorm
 
-> Status: design exploration, no code yet. Goal agreed with the user:
+> Status: the design this document argued for; it shipped as `fluentvibe/copilot/` and the
+> VS Code extension in `editors/vscode/`. Kept for the reasoning behind it. Goal:
 > a **VS Code** experience where you write fluentvibe Python and get
 > **interactive support** — (1) fast deterministic feedback, (2) LLM
 > assistance, (3) inline fix-its.

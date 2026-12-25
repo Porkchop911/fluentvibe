@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/Porkchop911/fluentvibe/actions/workflows/tests.yml/badge.svg)](https://github.com/Porkchop911/fluentvibe/actions/workflows/tests.yml)
 
-Write protocols for Tecan FluentControl in Python, check them in a simulator before they reach the instrument, and compile them to `.xscr` scripts that FluentControl can open. Existing scripts can be turned back into Python, and a local language model can draft protocols that go through the same checks.
+Write protocols for Tecan FluentControl in Python, check them in a simulator before they reach the instrument, and compile them to `.xscr` scripts that FluentControl can open. Existing scripts can be read back into Python, and a local language model can draft protocols that go through the same checks.
 
 ![Replay of a magnetic bead cleanup: the deck and every well after each step](docs/img/replay.gif)
 
@@ -68,7 +68,7 @@ Python  ->  protocol steps  ->  simulator  ->  .xscr script for FluentControl
 |---|---|
 | Authoring API | Worktables, labware, reagents, MCA96 and LiHa heads, gripper, loops and conditions. Volumes can be FluentControl variables and formulas |
 | Simulator | The contents of every well after every step. Stops on missing tips or adapters, occupied positions, overdraws and too little liquid |
-| Compiler and decompiler | Python to `.xscr`, and supported `.xscr` scripts back to readable Python |
+| Compiler and decompiler | Python to `.xscr`. Back the other way, the deck, variables and partial-plate pipetting become readable Python; commands that have no Python form yet, such as full-plate pipetting, tip pick-up, gripper moves and loops, are kept as the original FluentControl blocks, so the script still compiles back unchanged |
 | Drafting with a local model | Attach a protocol as PDF or text. The model writes the Python, open questions come back to you, and the draft has to pass the simulator and your instructions |
 | Opentrons import | Converts Opentrons protocols without a model. 141 of 149 library protocols that fit the test deck passed every check |
 | Web app and VS Code extension | Deck setup, protocol library, drafting and replay in the browser; diagnostics, quick fixes and inline edits in the [editor](editors/vscode/README.md) |
@@ -77,6 +77,7 @@ Python  ->  protocol steps  ->  simulator  ->  .xscr script for FluentControl
 
 FluentVibe is an active preview, public since May 2026. More than 1,000 automated tests run on Windows for every change.
 
+- **This repository has no record of a run on a physical instrument.** The last documented FluentControl check, in June 2026, opened 19 generated protocols in the simulated instrument: 2 passed its own check without errors, the rest failed in [a few systematic classes](docs/skill-authoring/fc-validation-findings.md). Hand-written protocols are not covered by that number.
 - Simulation checks the modelled liquid and deck. It says nothing about chemistry, collisions or whether the instrument is ready. Review and validate every script in FluentControl and on your own setup before running it.
 - Compiling, the labware catalog and deck profiles need a licensed FluentControl installation. The checksum in a compiled script comes from a helper package that isn't public yet. Without it, `fluentvibe compile` says so, and FluentControl may refuse the script.
 - Which commands are covered is listed in the [capability matrix](docs/capability-matrix.md).

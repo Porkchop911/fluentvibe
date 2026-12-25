@@ -29,10 +29,11 @@ if TYPE_CHECKING:
 
 @dataclass
 class Tip:
-    """One pipetting tip on the head. `layers` is FIFO when dispensing."""
+    """One pipetting tip on the head. What was aspirated last comes out first."""
 
     capacity_ul: float
-    layers: list = field(default_factory=list)  # list[Layer]
+    layers: list = field(default_factory=list)  # list[Layer], deep inside -> orifice
+    beads: bool = False  # suspended magnetic beads came along with the liquid
     # Sample origins this tip has touched (simulator lineage tracking; see
     # ``simulator/contamination.py``). Empty for a fresh tip.
     sample_origins: frozenset = field(default_factory=frozenset)

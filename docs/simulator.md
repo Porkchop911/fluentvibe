@@ -77,7 +77,7 @@ restored when the run ends. The values after each step are recorded in
 | `PickUpTipsStep` | Validate adapter mounted; validate tip box is full; instantiate 96 fresh `Tip(capacity_ul=...)`. Raises `MissingAdapterError` / `MissingTipsError` on failure. |
 | `SetTipsBackStep` | Clear `_mca_tips`. Mark source tip box as full. |
 | `AspirateStep` | Pre-checks (adapter + tips); auto-parallel over all wells of the target labware; subtract from each well, push onto matching tip. |
-| `DispenseStep` | Pre-check (tips); auto-parallel over wells; pop FIFO from each tip, add layer to each well. |
+| `DispenseStep` | Pre-check (tips); auto-parallel over wells; take the volume from each tip's orifice end, pour it into each well. |
 | `RgaTransferLabwareStep` | Pop labware from current slot, push onto destination slot. Recompute `is_magnetized` automatically (derived from `stack_below`). |
 | `CgaGetFingersStep` / `CgaDropFingersStep` | No-ops in the twin (gripper finger pickup/drop don't change worktable state). |
 | `LoopStep` | Resolve iteration count (literal int OR sim-time variable); `_dispatch` each child step that-many times. Raises `MissingSimValueError` if the variable has no sim-time value. |
@@ -85,63 +85,28 @@ restored when the run ends. The values after each step are recorded in
 | `SubRoutineStep` | Opaque pass-through (v1.1: subroutine bodies are external `.smt` files, not parsed). |
 | Anything else | Snapshot only — no twin change. (Wait, Comment, UserPrompt, Timers, ExportVariable, ImportVariable, QueryVariable, ExecuteApplication, Delay, SetLocation, …) |
 
-## Layered aspirate semantics
+## Liquid in a well
 
-`fluentvibe/simulator/walk.py:232` — `_aspirate_one(labware, well, volume_ul, tip)`
+`fluentvibe/liquid.py`
 
-Walking layers **top-down** (bottom→top is the storage order; iteration
-runs from index `len-1` to `0`):
+A well's contents are a list of layers, bottom to top; a tip's are a list from deep inside to the
+orifice. Both ends of the list work the same way: a draw takes from the end, a pour adds at the end.
 
-```
-remaining = volume_ul
-i = len(well.layers) - 1
-while remaining > 0 and i >= 0:
-    layer = well.layers[i]
-    if labware.is_magnetized and layer.reagent.pinned_when_magnetized:
-        i -= 1                       # skip pinned layers; beads stay
-        continue
-    take = min(layer.volume_ul, remaining)
-    layer.volume_ul -= take
-    remaining -= take
-    tip.layers.append(Layer(reagent=layer.reagent, volume_ul=take))
-    if layer.volume_ul ≈ 0:
-        del well.layers[i]
-    i -= 1
+Neighbouring layers that carry the same blend number are one homogeneous liquid. Taking 10 µl out of a
+mixed 100 µl well takes a tenth of every component, not the top one. A pure layer has no number.
 
-if remaining > 0:           raise InsufficientVolumeError(...)
-if tip.volume_ul > capacity: raise OverdrawError(...)
-```
+Three things make a liquid homogeneous:
 
-The order of pushes onto `tip.layers` means tip layers are in *aspirate
-order* — the first thing aspirated is at index 0. This is FIFO when
-dispensing (see below).
+| Event | Why |
+|---|---|
+| A `mix` step | what it is for |
+| Entraining beads on an aspirate off the magnet | the beads and their bound analyte come up with the liquid |
+| A dispense at least twice the volume already in the well | a wash picks up the residue under it |
 
-## Layered dispense semantics
+Anything else stays a layer of its own. If a protocol then aspirates part of that well, the simulator
+warns that the liquids were never mixed and names them in the order the tip meets them — a dilution
+series without mix steps gets the dye straight back out again, which is what the real robot would do.
 
-`fluentvibe/simulator/walk.py:268` — `_dispense_one(well, volume_ul, tip)`
-
-```
-if tip.volume_ul < volume_ul:               raise OverdrawError(...)
-if well.volume_ul + volume_ul > max:        raise OverdrawError(overflow)
-
-remaining = volume_ul
-while remaining > 0 and tip.layers:
-    layer = tip.layers[0]                   # FIFO: oldest aspirate dispenses first
-    take = min(layer.volume_ul, remaining)
-    layer.volume_ul -= take
-    remaining -= take
-    well.add_layer(layer.reagent, take)     # merge-or-push (see below)
-    if layer.volume_ul ≈ 0:
-        del tip.layers[0]
-```
-
-`Well.add_layer(reagent, volume_ul)` decides whether the dispensed volume
-**merges** with the existing top layer or **pushes** a new layer:
-
-```
-if well.layers and well.layers[-1].reagent is reagent:
-    well.layers[-1].volume_ul += volume_ul        # merge
-else:
     well.layers.append(Layer(reagent, volume_ul)) # push new layer
 ```
 
@@ -163,8 +128,10 @@ The simulator updates `stack_below` whenever the gripper moves the labware
 (`_on_gripper_move` in `walk.py:140` captures `list(dest_stack)` *before*
 appending). So the moment a plate is gripper-moved onto a `MagnetRack`,
 its `is_magnetized` flips True; gripper-moving it off flips it False.
-Aspirate semantics use this directly — pinned layers are skipped only
-when `is_magnetized` is True.
+
+A magnet holds the beads, not the liquid: every µl in the well is still aspirable. What the magnet
+changes is that the beads and whatever analyte is bound to them stay behind, and that liquid drawn
+off a magnetised plate carries no beads into the tip.
 
 ## Snapshots
 

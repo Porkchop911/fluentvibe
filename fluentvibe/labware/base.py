@@ -1,8 +1,8 @@
 """Labware base — Layer, Well, Labware.
 
 `Labware` is the root for everything that occupies a worktable slot. Per-well
-content is modelled as a list of `Layer` objects, bottom→top, so the
-simulator can honestly track stratified contents.
+content is a list of `Layer` objects, bottom→top; what was mixed stays mixed
+(see `fluentvibe/liquid.py`).
 
 In v1.1, per-catalog facts (well count, max volume, mm dimensions) are
 loaded from the FluentControl install via the SQL catalog index. The class
@@ -19,6 +19,8 @@ from __future__ import annotations
 import warnings
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Optional
+
+from ..liquid import Layer, pour
 
 if TYPE_CHECKING:
     from ..reagent import Reagent
@@ -51,12 +53,6 @@ def _warn_offline_once() -> None:
 
 
 # ── Data types ─────────────────────────────────────────────────────
-
-
-@dataclass
-class Layer:
-    reagent: "Reagent"
-    volume_ul: float
 
 
 @dataclass
@@ -110,12 +106,8 @@ class Well:
         return not self.layers
 
     def add_layer(self, reagent: "Reagent", volume_ul: float) -> None:
-        if volume_ul <= 0:
-            return
-        if self.layers and self.layers[-1].reagent is reagent:
-            self.layers[-1].volume_ul += volume_ul
-        else:
-            self.layers.append(Layer(reagent=reagent, volume_ul=volume_ul))
+        if volume_ul > 0:
+            pour(self.layers, [Layer(reagent=reagent, volume_ul=volume_ul)])
 
 
 def well_grid_addresses(rows: int, cols: int) -> list[str]:

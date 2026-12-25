@@ -56,57 +56,39 @@ def test_gripper_move_emits_fingers_steps_with_default_labware() -> None:
 
 
 def test_renderer_known_labware_set_is_populated() -> None:
-    """The renderer auto-fix and hard-validation depend on this set being non-empty.
-
-    A regression where this returns 0 entries (e.g. wrong import path) silently
-    disables every catalog-name correction in the renderer. The MCA tip-box
-    coercion in particular has no string-fallback path for empty `known`, so
-    when this set is empty the model's "MCA96, 200ul" survives all the way to
-    FluentControl as a non-DiTi labware.
-    """
+    """The compiler checks every catalog name against this set, so an empty one would
+    wave through names FluentControl rejects at load time."""
     from fluentvibe.compiler.renderer import Renderer
     known = Renderer._get_known_labware_set()
     assert len(known) > 100, (
         f"renderer known-labware set has only {len(known)} entries; "
-        "the auto-fix / validation will silently noop. Check the import path."
+        "the validation will silently noop. Check the import path."
     )
-    # Sanity: both the adapter ("MCA96, 200ul") and the tip-box
-    # ("MCA96, 200ul, Box") catalog entries should be present so the auto-fix
-    # can coerce one to the other.
     assert "MCA96, 200ul, Box" in known
 
 
 @pytest.mark.deck
-def test_renderer_auto_fix_coerces_mca_adapter_to_box(tmp_path: Path, capsys) -> None:
-    """The auto-fix rewrites `MCA96, 200ul` (adapter) -> `MCA96, 200ul, Box` (tip box).
-
-    Repro of the AMPure failure: the model writes the adapter catalog name,
-    which is technically valid (passes constructor validation) but FC rejects
-    as not-a-DiTi at load time. The renderer's auto-fix must coerce it.
-    """
+def test_single_tip_catalog_name_is_refused(tmp_path: Path) -> None:
+    """`MCA96, 200ul` is the tip, `MCA96, 200ul, Box` the box it is picked up from.
+    FluentControl takes the first onto the deck and then finds no DiTi labware, so the
+    compiler refuses it and names the box."""
     from fluentvibe import MCA200Box
+    from fluentvibe.compiler.renderer import RenderError
     wt = Worktable.from_workspace(
         "SAT_Fluent_780_Rev3",
         workspace_guid="291ba293-6361-4f8f-aa8d-7c2643d3f096",
         auto_place=False,
-        protocol_name="MCA Auto-Fix",
+        protocol_name="MCA tip box",
         comment="",
     )
-    wt.declare_variable("RunId", "test_run")
-    wt.set_sim_value("RunId", "test_run")
     wt.group("Labware Placement")
     plate = wt.place(
         Plate96("SourcePlate", catalog="96_ABgene_SuperPlate_Thermo_AB2800"),
         "Nest61mm_Pos",
         1,
     )
-    tips = wt.place(
-        MCA200Box("MCATips", catalog="MCA96, 200ul"),
-        "Nest61mm_Pos",
-        4,
-    )
-    sample = Reagent("Sample")
-    plate.fill_all(sample, 80.0)
+    tips = wt.place(MCA200Box("MCATips", catalog="MCA96, 200ul"), "Nest61mm_Pos", 4)
+    plate.fill_all(Reagent("Sample"), 80.0)
     wt.group("Transfer")
     head = wt.mca96
     head.mount_adapter()
@@ -115,19 +97,26 @@ def test_renderer_auto_fix_coerces_mca_adapter_to_box(tmp_path: Path, capsys) ->
     head.dispense(plate, 20.0, liquid_class="Water Free Single")
     head.return_tips(tips)
     head.drop_adapter()
-    out = tmp_path / "mca_autofix.xscr"
-    wt.compile(out)
-    xml_text = out.read_text(encoding="utf-8")
-    assert "MCA96, 200ul, Box" in xml_text, (
-        "Rendered .xscr must contain the corrected tip-box catalog name"
+    with pytest.raises(RenderError, match="'MCATips': 'MCA96, 200ul' is a single tip"):
+        wt.compile(tmp_path / "mca.xscr")
+
+
+@pytest.mark.deck
+def test_unknown_catalog_name_is_refused_with_a_suggestion(tmp_path: Path) -> None:
+    from fluentvibe.compiler.renderer import RenderError
+    wt = Worktable.from_workspace(
+        "SAT_Fluent_780_Rev3",
+        workspace_guid="291ba293-6361-4f8f-aa8d-7c2643d3f096",
+        auto_place=False,
+        protocol_name="Unknown labware",
+        comment="",
     )
-    # The bare adapter name must NOT appear standalone in the rendered XML.
-    # We check that any occurrence is followed by ', Box' suffix.
-    import re
-    standalone = re.findall(r"MCA96, 200ul(?!,\s*Box)", xml_text)
-    assert not standalone, (
-        f"Rendered .xscr still contains uncorrected adapter name: {standalone[:3]}"
-    )
+    wt.group("Labware Placement")
+    wt.place(Plate96("SourcePlate", catalog="96 Well Flat"), "Nest61mm_Pos", 1)
+    # Past the constructor, so only the compiler can catch it.
+    wt._groups[-1].steps[-1].labware_type = "96 Well Flatt"
+    with pytest.raises(RenderError, match="Did you mean '96 Well Flat'"):
+        wt.compile(tmp_path / "unknown.xscr")
 
 
 def test_seeded_ampure_rules_present_in_catalog() -> None:

@@ -1,6 +1,6 @@
 """Narrowed-scope experiment: a curated lab subset injected into model context.
 
-Forum advice (luis/Stefan): the FluentControl install is general-purpose, the
+Forum advice: the FluentControl install is general-purpose, the
 lab is not. Enumerate the finite subset actually used and give the model a
 tutorial-style cheatsheet instead of relying on open-ended catalog search.
 

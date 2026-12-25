@@ -98,7 +98,7 @@ def test_report_arithmetic_fully_modeled() -> None:
     wt.group("Setup")
     src = wt.place(Plate96("Source", catalog="96 Well Flat"), "Nest", 1)
     src.fill_all(Reagent("Water"), 50.0)
-    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul"), "Nest", 2)
+    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul SBS"), "Nest", 2)
 
     head = wt.mca96
     head.mount_adapter()

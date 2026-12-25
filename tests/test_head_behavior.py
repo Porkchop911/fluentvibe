@@ -64,7 +64,7 @@ def test_liha_aspirate_from_single_trough_repeats_for_mounted_channels() -> None
     wt.group("Setup")
     src = wt.place(Trough100mL("SourceTrough", catalog="100ml Trough 156mm"), "Nest", 1)
     dst = wt.place(Plate96("Dest", catalog="96 Well Flat"), "Nest", 2)
-    tips = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul"), "Nest", 3)
+    tips = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul SBS"), "Nest", 3)
     src.fill_all(Reagent("Water"), 1000.0)
 
     head = wt.liha
@@ -112,7 +112,7 @@ def test_liha_get_tips_prefers_sbs_fca_tip_variant(tmp_path: Path) -> None:
         protocol_name="liha tip normalization",
     )
     wt.group("Setup")
-    tips = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul"), "Nest61mm_Pos", 6)
+    tips = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul SBS"), "Nest61mm_Pos", 6)
 
     wt.liha.get_tips(tips)
 
@@ -227,7 +227,7 @@ def test_mca_adapter_mount_pickup_aspirate_dispense_cycle() -> None:
     wt.group("Setup")
     src = wt.place(Plate96("Source", catalog="96 Well Flat"), "Nest", 1)
     dst = wt.place(Plate96("Dest", catalog="96 Well Flat"), "Nest", 2)
-    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul"), "Nest", 3)
+    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul SBS"), "Nest", 3)
     src.fill_all(Reagent("Buffer"), 50.0)
 
     head = wt.mca96
@@ -260,7 +260,7 @@ def test_mca_aspirate_from_single_trough_fills_all_tips() -> None:
     wt.group("Setup")
     src = wt.place(Trough100mL("SourceTrough", catalog="100ml Trough 156mm"), "Nest", 1)
     dst = wt.place(Plate96("Dest", catalog="96 Well Flat"), "Nest", 2)
-    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul"), "Nest", 3)
+    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul SBS"), "Nest", 3)
     src.fill_all(Reagent("Water"), 5000.0)
 
     head = wt.mca96
@@ -282,7 +282,7 @@ def test_mca_insufficient_volume_failure() -> None:
     wt = Worktable(name="mca insuf")
     wt.group("Setup")
     src = wt.place(Plate96("Source", catalog="96 Well Flat"), "Nest", 1)
-    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul"), "Nest", 2)
+    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul SBS"), "Nest", 2)
     src.well("A1").add_layer(Reagent("Buffer"), 5.0)  # only 5 µL
 
     head = wt.mca96
@@ -299,7 +299,7 @@ def test_mca_dispense_overflow_failure() -> None:
     wt.group("Setup")
     src = wt.place(Plate96("Source", catalog="96 Well Flat"), "Nest", 1)
     dst = wt.place(Plate96("Dest", catalog="96 Well Flat"), "Nest", 2)
-    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul"), "Nest", 3)
+    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul SBS"), "Nest", 3)
     src.fill_all(Reagent("Buffer"), 50.0)
 
     head = wt.mca96
@@ -321,7 +321,7 @@ def test_mixed_head_liha_and_mca_independent_states() -> None:
     src1 = wt.place(Plate96("SrcMCA", catalog="96 Well Flat"), "Nest", 1)
     src2 = wt.place(Plate96("SrcLiHa", catalog="96 Well Flat"), "Nest", 2)
     dst = wt.place(Plate96("Dest", catalog="96 Well Flat"), "Nest", 3)
-    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul"), "Nest", 4)
+    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul SBS"), "Nest", 4)
     src1.fill_all(Reagent("BufferA"), 50.0)
     src2.fill_all(Reagent("BufferB"), 50.0)
 

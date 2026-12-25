@@ -64,6 +64,9 @@ class Reagent:
                 f"(Bench Spec roles map as {SPEC_ROLE_ALIASES})."
             )
 
+    def __deepcopy__(self, memo: dict) -> "Reagent":
+        return self  # identity is the point: copies of the deck keep the same reagents
+
     @property
     def pinned_when_magnetized(self) -> bool:
         """Back-compat read-only alias. The old binary "pinned liquid layer"

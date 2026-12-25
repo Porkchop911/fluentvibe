@@ -150,7 +150,7 @@ def _read_generation_profile(
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
-        return frozenset(), frozenset(), {}
+        return frozenset(), {}, frozenset(), {}
     lab_scope = data.get("lab_scope") or {}
     labware = frozenset(
         str(x).strip() for x in (lab_scope.get("labware") or []) if str(x).strip()

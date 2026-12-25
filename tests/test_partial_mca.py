@@ -34,7 +34,7 @@ def _mca_worktable() -> tuple[Worktable, object, object, object]:
     wt.group("Setup")
     src = wt.place(Plate96("Source", catalog="96 Well Flat"), "Nest", 1)
     dst = wt.place(Plate96("Dest", catalog="96 Well Flat"), "Nest", 2)
-    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul"), "Nest", 3)
+    tip_box = wt.place(FCA1000Box("Tips", catalog="FCA, 1000ul SBS"), "Nest", 3)
     src.fill_all(Reagent("Buffer"), 50.0)
     return wt, src, dst, tip_box
 

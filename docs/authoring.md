@@ -192,9 +192,9 @@ class Tip:
     layers: list[Layer]
 ```
 
-Tips dispense **FIFO** (the bottom of the tip's layer stack comes out first
-— what was aspirated first dispenses first). This matters for tracking
-contamination across multi-source tip-loads.
+A tip gives back what was aspirated **last** first, the way a real tip does. Aspirating buffer and
+then sample leaves the sample at the orifice, so a small dispense is sample. This matters for tip
+re-use and carry-over.
 
 ## `Gripper`
 
@@ -223,27 +223,42 @@ The gripper emits three IR steps in sequence per move:
 
 This matches FluentControl's convention.
 
-## Magnet semantics
+## Magnets and beads
 
-Magnetisation isn't a separate concept — it's a property of stacking. A
-`MagnetRack` placed on the worktable becomes a stack target; gripper-moving
-a plate `onto` the rack makes the plate's `is_magnetized` flip True
-(derived from `stack_below` containing a `MagnetRack`). Aspirate semantics
-respect it: when a magnetized well's targeted layer has a reagent with
-`pinned_when_magnetized=True`, the simulator skips that layer top-down. If
-nothing is left to aspirate, `InsufficientVolumeError` is raised.
+Magnetisation is a property of stacking, not a step: gripper-moving a plate `onto` a
+`MagnetRack` sets its `is_magnetized`.
+
+A magnet holds the beads, never the liquid, so every µl in the well can still be
+aspirated. What the beads carry is modelled through reagent roles: a `bead_carrier`
+dispensed into a well gives it a bead phase, an `analyte` binds to suspended beads on a
+mix, and a mix in an `eluent` releases it again. Off the magnet, aspirating takes the
+beads along.
 
 ```python
-beads = Reagent("AMPure beads", pinned_when_magnetized=True)
-plate = wt.place(Plate96("P", catalog="96 Well Flat"), "Nest", 1)
-rack  = wt.place(MagnetRack("M", catalog="24 Magnet Plate"), "Nest", 7)
-plate.fill_all(beads, 100.0)
+beads = Reagent("AMPure beads", role="bead_carrier")
+dna = Reagent("DNA", role="analyte")
+eluent = Reagent("EB", role="eluent")
 
-wt.gripper.move(plate, onto=rack)        # plate.is_magnetized → True
+head.dispense(plate, 36.0, liquid_class="Water Free Single")   # beads in: bead phase
+head.mix(plate, 50.0, liquid_class="Water Mix")                # DNA binds to the beads
+wt.gripper.move(plate, onto=rack)                              # beads held
+head.aspirate(plate, 50.0, liquid_class="Water Free Single")   # supernatant, no DNA
+```
 
-# Author tries to aspirate from beads-only well on magnetized plate.
-head.aspirate(plate, 20.0, liquid_class="Water Free Single")
-wt.simulate()                            # raises InsufficientVolumeError
+A full example is [`examples/bead_cleanup_offline.py`](../examples/bead_cleanup_offline.py).
+
+## Mixing
+
+Liquids dispensed into a well lie on top of each other until something mixes them, and
+the tip takes the upper one first. A `mix` step makes the well one liquid, and so does a
+dispense at least twice the volume already there (a wash rinses the residue). If a
+protocol aspirates part of a well whose contents were never mixed, the simulator says
+so in a warning.
+
+```python
+head.dispense(plate, 100.0, liquid_class="Water Free Single")  # on top of what is there
+head.mix(plate, 100.0, cycles=10, liquid_class="Water Mix")    # now one liquid
+head.aspirate(plate, 100.0, liquid_class="Water Free Single")  # half of each component
 ```
 
 ## Loops and conditionals

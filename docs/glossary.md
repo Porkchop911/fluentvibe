@@ -177,8 +177,8 @@ has a fluentvibe-specific meaning, that's noted explicitly.
 
 **Layered well contents**
    `Well.layers: list[Layer]` — bottom→top stack of `(reagent, volume_ul)`
-   slices. The simulator maintains layered state through aspirate
-   (top-down draw) and dispense (push or merge based on identity).
+   slices. A draw takes from the top, a dispense adds on top, and layers that
+   have been mixed act as one liquid (`fluentvibe/liquid.py`).
 
 **Offline fallback / synthesised default**
    When the catalog index is empty (no FC install), labware classes use

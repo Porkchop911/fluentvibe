@@ -1,6 +1,6 @@
 """Magnetic bead cleanup of a 96-well PCR plate. Simulates without FluentControl.
 
-Bind DNA to beads, pull the beads to a magnet, wash twice with ethanol, elute into a new plate.
+Bind DNA to beads, pull the beads to a magnet, wash twice with ethanol, dry, elute into a new plate.
 The simulator tracks every well, including what is bound to the beads, and stops at the first
 step that could not work (missing tips, too little liquid, an occupied position, ...).
 
@@ -74,7 +74,7 @@ def build_worktable() -> Worktable:
     wt.group("Move to magnet, remove supernatant")
     wt.gripper.move(sample, onto=magnet)
     wt.wait(duration_seconds=120)
-    discard(SAMPLE_UL + BEADS_UL - RESIDUE_UL)
+    discard(SAMPLE_UL - DNA_UL + BEADS_UL - RESIDUE_UL)     # the DNA stays on the beads
 
     for wash in (1, 2):
         wt.group(f"Wash {wash}: add ethanol")
@@ -82,6 +82,10 @@ def build_worktable() -> Worktable:
         wt.group(f"Wash {wash}: remove ethanol")
         wt.wait(duration_seconds=30)
         discard(ETHANOL_UL)
+
+    wt.group("Remove the last ethanol, let the beads dry")
+    discard(RESIDUE_UL)     # otherwise it ends up in the eluate
+    wt.wait(duration_seconds=300)
 
     wt.group("Off the magnet, add elution buffer")
     wt.gripper.move(sample, to=("Site", 1))

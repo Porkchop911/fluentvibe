@@ -162,8 +162,7 @@ before calling `wt.simulate()`.
 
 ## Round-trip parity test
 
-`tests/test_xscr_roundtrip.py` parametrises over every example .py and
-asserts byte-equal round-trip:
+`tests/test_xscr_roundtrip.py` runs every example through the full circle:
 
 ```
 1. examples/<name>.py → wt.compile() → orig.xscr
@@ -172,6 +171,9 @@ asserts byte-equal round-trip:
 4. exec decompiled.py → wt.compile() → recompiled.xscr
 5. assert normalize(orig) == normalize(recompiled)
 ```
+
+Step 5 compares the two scripts apart from the GUIDs and timestamps that differ on
+every render.
 
 `normalize` strips the random `<WorkspaceDelta>` GUID and the
 `<Checksum>` payload.

@@ -941,7 +941,7 @@ other:
   - name: Service Tube 100G
     wells: 1
     functional_group: Tool.Service
-  - name: 7mm Nest trick for trash
+  - name: 7mm Nest for trash
     wells: null
     functional_group: Carrier.Nest
   - name: FRIDA Reader
@@ -1166,7 +1166,7 @@ other:
   - name: Carousel Left Tower 69mm 7 Nest
     wells: null
     functional_group: Carrier.Device
-  - name: 61mm Nest_Original Copy
+  - name: 61mm Nest_Copy
     wells: null
     functional_group: Carrier.Nest
   - name: Carousel Right Tower 128mm 4 Nest
@@ -1270,7 +1270,7 @@ plates:
   - name: 24 Deep Well 10ml i300
     wells: 24
     functional_group: Labware.Extraction
-  - name: 384 deep well IDT
+  - name: 384 deep well Custom
     wells: 384
     functional_group: Labware.Microplate
   - name: 24 Eppendorf Adapter Magniflex
@@ -1282,7 +1282,7 @@ plates:
   - name: Eppendorf_140ul
     wells: 384
     functional_group: Labware.Deep Well
-  - name: 96_DW_IDT_primer
+  - name: 96_DW_Custom_primer
     wells: 96
     functional_group: Labware.Deep Well
   - name: 384 Well LowVol Round Corning
@@ -1330,7 +1330,7 @@ plates:
   - name: LV_Alpaqua_A000350_1
     wells: 96
     functional_group: Labware.Microplate
-  - name: 384 Well QC Kit
+  - name: 384 Well Kit
     wells: 384
     functional_group: Labware.Microplate
   - name: 96 Deep Well 1ml
@@ -1375,7 +1375,7 @@ plates:
   - name: 2 Landscape 7mm Nest Magnet Teleshake Segment
     wells: null
     functional_group: Carrier.Deck Segment
-  - name: 96 Deep Well 1ml_completly_overfilled
+  - name: 96 Deep Well 1ml_overfilled
     wells: 96
     functional_group: Labware.Deep Well
   - name: 4 Landscape Nests Cooled
@@ -1399,7 +1399,7 @@ plates:
   - name: 6 Well Flat 2_1_Omni_BIG
     wells: 32
     functional_group: Labware.Microplate
-  - name: 384 deep well IDT_right shift
+  - name: 384 deep well Custom_right shift
     wells: 384
     functional_group: Labware.Microplate
   - name: Nunc 96 black flat bottom
@@ -1924,7 +1924,7 @@ tip_boxes:
   - name: MCA384, 50ul Filtered
     wells: null
     functional_group: Labware.MCA384 DiTi
-  - name: MCA96, 200ul, Box_Fake
+  - name: MCA96, 200ul, Box_Test
     wells: null
     functional_group: Labware.MCA96 DiTi
   - name: FCA, 5000ul SBS
