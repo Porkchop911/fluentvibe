@@ -13,7 +13,7 @@ Touch-points referenced:
 - Heads / authoring API: `fluentvibe/heads/`, `fluentvibe/worktable.py`
 - Round-trip: decompiler (`fluentvibe/decompiler/`) + `tests/test_xscr_roundtrip.py`
 
-## P1 — Per-well volume vectors  ✅ DELIVERED (via worklists, commit 88b4ef4)
+## P1 — Per-well volume vectors  ✅ DELIVERED (via worklists)
 
 **Gap (historical):** `AspirateStep.volume` / `DispenseStep.volume` are scalar
 (gap G2) — every channel moves the same amount, so per-well CSV volumes couldn't

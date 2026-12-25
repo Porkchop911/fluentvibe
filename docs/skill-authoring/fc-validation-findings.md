@@ -1,7 +1,7 @@
 # FluentControl validation findings — InfoPad inspection of generated protocols
 
 _Evaluation only. No fixes applied here (except the worklist load failure, fixed
-separately in commit `612a2c8`). Source evidence: `infopad_results.json` (raw
+separately). Source evidence: `infopad_results.json` (raw
 per-protocol InfoPad dumps). FC build 3.5.7.63142, simulated instrument, workspace
 `SAT_Fluent_780_Rev3`._
 
@@ -41,7 +41,7 @@ compile + simulate (which is blind to every class below).
 | ip-dynabeads | – | | 3 | 1 | | | |
 | cherrypicking, cherrypick-csv, normalize-csv, pool-csv | **was load-fail** | | | | | | |
 
-## 0. Worklist load failure — RESOLVED (`612a2c8`)
+## 0. Worklist load failure — RESOLVED
 
 All four worklist-driven protocols threw *"The load operation failed during
 processing the script commands"* and never opened. Root cause: the renderer emitted a
