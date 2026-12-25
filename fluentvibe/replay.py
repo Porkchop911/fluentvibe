@@ -49,8 +49,9 @@ def _labware_state(labware, reagents: dict[str, int]) -> dict[str, Any]:
                 reagents[main] = len(reagents)
             cells.append([round(volume, 1), reagents.get(main, -1),
                           1 if bead is not None and getattr(bead, "present", False) else 0])
+    catalog = getattr(labware, "catalog_name", "") or ""
     return {"label": labware.label, "category": getattr(labware, "category", ""),
-            "catalog": getattr(labware, "catalog_name", ""), "rows": rows, "cols": cols,
+            "catalog": "" if catalog.startswith("<offline:") else catalog, "rows": rows, "cols": cols,
             "capacity": max((getattr(w, "max_volume_ul", 0) or 0) for w in wells.values()) if wells else 0,
             "magnetized": bool(getattr(labware, "is_magnetized", False)), "cells": cells}
 
@@ -63,10 +64,13 @@ def replay_frames(wt, *, title: str | None = None) -> dict[str, Any]:
     reagents: dict[str, int] = {}
     frames = []
     snapshots = list(wt.snapshots)
+    groups: list[str] = []
+    for snap in snapshots:
+        # A loop is recorded after its body, as a step of its own that is not in the map: it stays in that group.
+        groups.append(group_of.get(id(snap.step)) or (groups[-1] if groups else ""))
     for i, snap in enumerate(snapshots):
-        group = group_of.get(id(snap.step), "")
-        nxt = group_of.get(id(snapshots[i + 1].step), None) if i + 1 < len(snapshots) else None
-        if nxt == group:
+        group = groups[i]
+        if i + 1 < len(groups) and groups[i + 1] == group:
             continue  # record the state at the end of each group
         labware = []
         seen: set[int] = set()
@@ -124,7 +128,8 @@ const DATA = __DATA__;
 const palette = ["#1f77b4","#ff7f0e","#2ca02c","#d62728","#9467bd","#8c564b","#e377c2","#17becf","#bcbd22","#7f7f7f","#393b79","#637939","#8c6d31","#843c39","#7b4173"];
 const color = i => i < 0 ? "transparent" : palette[i % palette.length];
 const $ = id => document.getElementById(id);
-$("legend").innerHTML = DATA.reagents.map((r, i) => `<span><i style="background:${color(i)}"></i>${r.replace(/</g,"&lt;")}</span>`).join("");
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+$("legend").innerHTML = DATA.reagents.map((r, i) => `<span><i style="background:${color(i)}"></i>${esc(r)}</span>`).join("");
 const slider = $("slider"); slider.max = Math.max(0, DATA.frames.length - 1);
 function wellsSvg(lw) {
   const r = 9, gap = 22, w = lw.cols * gap + 8, h = lw.rows * gap + 8;
@@ -156,8 +161,8 @@ function show(i) {
   $("deck").innerHTML = fr.labware.filter(l => l.category !== "tip_box").map(l => {
     const changed = prev && before[l.label] !== JSON.stringify(l.cells) + l.location + l.position;
     const body = l.category === "magnet_rack" ? '<div class="sub">magnet</div>' : (l.rows * l.cols > 1) ? wellsSvg(l) : troughSvg(l);
-    return `<div class="card${l.magnetized ? " mag" : ""}${changed ? " changed" : ""}"><h3>${l.label}${l.magnetized ? " · on magnet" : ""}</h3>` +
-      `<div class="sub">${l.location} ${l.position} · ${l.catalog}</div>${body}</div>`;
+    return `<div class="card${l.magnetized ? " mag" : ""}${changed ? " changed" : ""}"><h3>${esc(l.label)}${l.magnetized ? " · on magnet" : ""}</h3>` +
+      `<div class="sub">${[l.location + " " + l.position, l.catalog].filter(Boolean).map(esc).join(" · ")}</div>${body}</div>`;
   }).join("");
   prev = fr;
 }

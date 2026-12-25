@@ -21,7 +21,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
-from zoneinfo import ZoneInfo
 
 import yaml
 
@@ -1116,7 +1115,7 @@ def _workbench_path(raw: Any, leaf: str) -> Path:
         path = Path(str(raw)).expanduser()
         path.mkdir(parents=True, exist_ok=True)
         return path
-    stamp = datetime.now(ZoneInfo("Europe/Vienna")).strftime("%Y%m%d-%H%M%S-%f")
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     path = WORKBENCH_BASE_DIR / leaf / f"{stamp}-{uuid.uuid4().hex[:8]}"
     path.mkdir(parents=True, exist_ok=True)
     return path

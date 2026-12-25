@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import re
 import sys
 from datetime import date
@@ -53,7 +54,7 @@ REPO = Path(__file__).resolve().parent.parent
 KIT = REPO / "docs" / "skill-authoring"
 DRAFTS = KIT / "_drafts"
 SKILLS = REPO / "fluentvibe" / "_assets" / "config" / "skills"
-CORPUS = Path(r"D:\Opentron_protocols")
+CORPUS = Path(os.environ.get("FLUENTVIBE_PROTOCOL_ROOTS", "opentrons-protocols").split(";")[0])
 PY_HEAD_LINES = 220
 
 VALID_BUCKETS = set(BUCKET_TARGET)

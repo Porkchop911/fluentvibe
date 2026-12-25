@@ -19,6 +19,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -26,6 +27,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parent.parent
 KIT = REPO / "docs" / "skill-authoring"
+CORPUS = Path(os.environ.get("FLUENTVIBE_PROTOCOL_ROOTS", "opentrons-protocols").split(";")[0])
 SKILLS = REPO / "fluentvibe" / "_assets" / "config" / "skills"
 PY_HEAD_LINES = 280  # cap each source .py to keep the prompt bounded
 
@@ -54,7 +56,7 @@ def _read(path: Path, max_lines: int | None = None) -> str:
 def _gather_sources(pkg: dict) -> str:
     chunks: list[str] = []
     for src in pkg.get("sources", []):
-        d = Path(src)
+        d = CORPUS / src
         if not d.is_dir():
             chunks.append(f"## SOURCE {src}\n(directory not found on this machine)")
             continue

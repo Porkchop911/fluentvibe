@@ -3,7 +3,7 @@
 Part 1 of the full-corpus pass harness (see
 docs/skill-authoring/coverage-ledger.md). This script costs **zero** model
 tokens: it is pure-Python regex over the local protocol files. It scans every
-protocol dir under `D:\\Opentron_protocols` (enumerated from `index.json`),
+protocol dir under the corpus folder (enumerated from `index.json`),
 extracts signals (modules, pipette/channel type, key terms), assigns each dir to
 one family bucket, and writes/merges the coverage ledger CSV.
 
@@ -13,7 +13,7 @@ their `bucket` / `candidate_tags` / `signals` / `target_skill` (re)filled.
 
 Usage:
     PYTHONPATH=. python scripts/triage_corpus.py
-    PYTHONPATH=. python scripts/triage_corpus.py --corpus D:\\Opentron_protocols
+    PYTHONPATH=. python scripts/triage_corpus.py --corpus path/to/opentrons-protocols
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -29,7 +30,7 @@ REPO = Path(__file__).resolve().parent.parent
 KIT = REPO / "docs" / "skill-authoring"
 LEDGER = KIT / "coverage-ledger.csv"
 SUMMARY = KIT / "coverage-ledger.md"
-DEFAULT_CORPUS = Path(r"D:\Opentron_protocols")
+DEFAULT_CORPUS = Path(os.environ.get("FLUENTVIBE_PROTOCOL_ROOTS", "opentrons-protocols").split(";")[0])
 
 FIELDS = [
     "folder", "slug", "bucket", "candidate_tags", "signals",

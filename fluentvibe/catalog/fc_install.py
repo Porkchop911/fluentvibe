@@ -12,10 +12,8 @@ def _import_core():
         return fluentcontrol_core
     except ImportError:
         root = Path(__file__).resolve()
-        candidates = [
-            root.parents[2] / "fluentcontrol_core",
-            Path(r"D:\python\fluentcontrol_core"),
-        ]
+        # A checkout inside this repository, or next to it.
+        candidates = [root.parents[2] / "fluentcontrol_core", root.parents[3] / "fluentcontrol_core"]
         for candidate in candidates:
             if not candidate.exists():
                 continue

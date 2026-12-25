@@ -32,11 +32,7 @@ sys.path.insert(0, str(REPO))
 from fluentvibe.authoring.eval_rubric import ALL_KEYS, RubricResult, score_protocol  # noqa: E402
 
 DEFAULT_PROFILE = REPO / "build" / "workspaces" / "sat_1080_test"
-DEFAULT_PDF = Path(
-    r"C:\Users\user\Downloads"
-    r"\rapid-sequencing-v14-amplicon-sequencing-sqk-rbk114-24-or-sqk-document-document"
-    r"-MinION-en-RAA_9198_v114_revM_17Oct2025-38.pdf"
-)
+DEFAULT_PDF = Path("build/protocol.pdf")
 DEFAULT_PROMPT = "Automate the library prep described in the attached protocol document."
 
 

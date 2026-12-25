@@ -4,7 +4,7 @@ The folders are named by slug or hash (``0000025894``, ``00222e``); the index
 reads each protocol's own description so it can be found by what it does:
 
 * ``library``: Opentrons Protocol Library downloads (``<slug>/metadata.json``,
-  ``README.md``, the ``.py``), e.g. ``D:/Opentron_protocols``;
+  ``README.md``, the ``.py``), one folder each;
 * ``git``: the ``Opentrons/Protocols`` repository (``protocols/<id>/README.md``
   with Categories, Description, Labware, Pipettes, Modules, Protocol Steps);
 * ``sdk``: protocols inside the Opentrons SDK sources (mostly test fixtures:
@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 ROOTS_ENV = "FLUENTVIBE_PROTOCOL_ROOTS"
-DEFAULT_ROOTS = (Path("D:/Opentron_protocols"), Path("D:/opentron_and_pylab_git"))
+DEFAULT_ROOTS = (Path.home() / "opentrons-protocols", Path.home() / "opentrons-and-pylabrobot")
 _REPO = Path(__file__).resolve().parents[1]
 
 

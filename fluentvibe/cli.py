@@ -280,8 +280,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_pi_csv.add_argument("--with-sdk", action="store_true", help="also the SDK's protocols (mostly test fixtures)")
     p_pi_index = pi_sub.add_parser("index", help="(re)build the index (build/protocol_index.json)")
     p_pi_index.add_argument("roots", nargs="*", type=Path,
-                            help="folders to index (default: FLUENTVIBE_PROTOCOL_ROOTS or D:/Opentron_protocols "
-                                 "and D:/opentron_and_pylab_git)")
+                            help="folders to index (default: FLUENTVIBE_PROTOCOL_ROOTS, or opentrons-protocols "
+                                 "and opentrons-and-pylabrobot in your home folder)")
     p_pi.set_defaults(func=_cmd_protocols)
 
     p_ot = sub.add_parser(

@@ -150,7 +150,7 @@ def test_capabilities_report_attachment_contract() -> None:
 
 
 def test_looks_like_pdf_path_detects_local_paths() -> None:
-    assert looks_like_pdf_path(r"C:\Users\user\Downloads\protocol.pdf")
+    assert looks_like_pdf_path(r"C:\Users\me\Downloads\protocol.pdf")
     assert looks_like_pdf_path(r"\\server\share\protocol.pdf")
     assert looks_like_pdf_path("/tmp/protocol.pdf")
     assert not looks_like_pdf_path("Please use the uploaded PDF.")

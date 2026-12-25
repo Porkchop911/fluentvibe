@@ -1,7 +1,7 @@
 # Skill authoring kit — Opentrons → fluentvibe skills
 
 This directory is the **work-instruction kit** for turning the Opentrons
-protocol library at `D:\Opentron_protocols` (~248 protocols) into fluentvibe
+protocol library (~248 protocols; its folder is the first entry of `FLUENTVIBE_PROTOCOL_ROOTS`) into fluentvibe
 `--lab-scope skills` (markdown skills under
 `fluentvibe/_assets/config/skills/{api,deck,family}/`).
 

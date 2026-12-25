@@ -1,7 +1,7 @@
 # Work packages: one per Opentrons protocol type.
 #
 # Each entry is a self-contained unit of work an agent can execute on its own by
-# following SOP.md. Source dirs are under D:\Opentron_protocols.
+# following SOP.md. Source dirs are relative to the first folder in FLUENTVIBE_PROTOCOL_ROOTS.
 #
 # Fields:
 #   id                 short package id
@@ -26,8 +26,8 @@ packages:
     axis: family
     scope: now
     sources:
-      - D:\Opentron_protocols\ampure-xp-48x
-      - D:\Opentron_protocols\spri-beads-dna-extraction
+      - ampure-xp-48x
+      - spri-beads-dna-extraction
     extract: [bead-ratio -> derived bead volume, resuspension mix technique,
               ethanol wash volume + count as variables, air-dry wait]
     whitelist_additions: []          # deep-well 2ml is a candidate; not required for the skill
@@ -42,8 +42,8 @@ packages:
     axis: family
     scope: now
     sources:
-      - D:\Opentron_protocols\bca_protein_assay
-      - D:\Opentron_protocols\bradford_protein_assay
+      - bca_protein_assay
+      - bradford_protein_assay
     extract: [working-reagent add (200 uL/well), sample plating in replicate,
               optional 2-fold standard-curve dilution, mix, 37C incubation wait]
     whitelist_additions: []
@@ -58,8 +58,8 @@ packages:
     axis: family
     scope: now
     sources:
-      - D:\Opentron_protocols\broth_dispense
-      - D:\Opentron_protocols\lb-distribution-for-sterile-transfer
+      - broth_dispense
+      - lb-distribution-for-sterile-transfer
     extract: [bulk reservoir->plate fill, fixed per-well volume, tip-reuse vs
               fresh-tip column, variable plate/column count]
     whitelist_additions: []
@@ -74,7 +74,7 @@ packages:
     axis: family
     scope: now
     sources:
-      - D:\Opentron_protocols\customizable_serial_dilution_flex
+      - customizable_serial_dilution_flex
     extract: [dilution factor + number of points as variables, diluent prefill,
               total-volume conservation, blank column]
     whitelist_additions: []
@@ -89,8 +89,8 @@ packages:
     axis: family
     scope: now                      # worklists deliver per-well volumes (api-worklists)
     sources:
-      - D:\Opentron_protocols\bca_normalization_from_csv
-      - D:\Opentron_protocols\dna-normalization-flex-pipettes
+      - bca_normalization_from_csv
+      - dna-normalization-flex-pipettes
     extract: [CSV-driven per-well buffer volume, target concentration model]
     whitelist_additions: []
     capability_notes: "per-well buffer volumes -> wt.worklist(csv) (api-worklists); simulator validates but does not walk worklist volumes"
@@ -104,8 +104,8 @@ packages:
     axis: family
     scope: now                      # worklists deliver CSV pick lists (api-worklists)
     sources:
-      - D:\Opentron_protocols\cherrypicking
-      - D:\Opentron_protocols\cherrypicking_custom_csv
+      - cherrypicking
+      - cherrypicking_custom_csv
     extract: [CSV source/dest/volume rows, dynamic labware, tip-reuse strategy]
     whitelist_additions: []
     capability_notes: "CSV source/dest/volume pick list -> wt.worklist(csv) (api-worklists); per-record volume is native"
@@ -119,8 +119,8 @@ packages:
     axis: family
     scope: needs-extension          # P4 thermocycler; liquid-handling skeleton now
     sources:
-      - D:\Opentron_protocols\bms-pcr
-      - D:\Opentron_protocols\pcr-prep
+      - bms-pcr
+      - pcr-prep
     extract: [water + DNA + mastermix plating from CSV, mastermix from cold tube,
               thermocycler program]
     whitelist_additions: ["PCR full-skirt 96 plate", "cold tube rack"]   # resolve catalog names
@@ -135,8 +135,8 @@ packages:
     axis: family
     scope: needs-extension          # P3/P4 modules; multi-part with bead cleanup
     sources:
-      - D:\Opentron_protocols\illumina-nextera-xt-library-prep-part1
-      - D:\Opentron_protocols\illumina-dna-prep-48x
+      - illumina-nextera-xt-library-prep-part1
+      - illumina-dna-prep-48x
     extract: [tagmentation/amplification plating, multi-part structure, bead size-selection]
     whitelist_additions: ["PCR full-skirt 96 plate"]
     capability_notes: "reuses bead-cleanup + magnetization skills; thermocycler/HS via waits/comments"
@@ -150,7 +150,7 @@ packages:
     axis: family
     scope: needs-extension          # air-gap/gentle handling; 6/12/24-well plates
     sources:
-      - D:\Opentron_protocols\cell_seeding_up_to_4
+      - cell_seeding_up_to_4
     extract: [cell-suspension mixing, fixed volume per well, multi-plate-type, air gap]
     whitelist_additions: ["6/12/24-well culture plate", "15/50 mL tube rack"]
     capability_notes: "air-gap not exposed; low-volume plate types need whitelist + catalog names"
@@ -164,8 +164,8 @@ packages:
     axis: family
     scope: needs-extension          # P2 incubation/wash cycles
     sources:
-      - D:\Opentron_protocols\invitrogen_elisa_targetcapture
-      - D:\Opentron_protocols\invitrogen_elisa_signaldevelopment
+      - invitrogen_elisa_targetcapture
+      - invitrogen_elisa_signaldevelopment
     extract: [coat/capture/wash/develop steps, repeated wash cycles, long incubations]
     whitelist_additions: []
     capability_notes: "multi-hour incubations -> wt.wait; wash cycles via wt.loop"
@@ -179,7 +179,7 @@ packages:
     axis: family
     scope: needs-extension          # resin/column labware
     sources:
-      - D:\Opentron_protocols\c18_peptide_purification
+      - c18_peptide_purification
     extract: [load/wash/elute over a resin or filter, sequential buffers]
     whitelist_additions: ["filter/resin plate"]
     capability_notes: "resin/column labware needs whitelist + catalog names"
@@ -193,7 +193,7 @@ packages:
     axis: family
     scope: now                      # worklists deliver volume-equalized pooling (api-worklists)
     sources:
-      - D:\Opentron_protocols\seqwell-expressplex-pooling
+      - seqwell-expressplex-pooling
     extract: [pool from many wells into few, optional volume equalization]
     whitelist_additions: []
     capability_notes: "volume-equalized (per-well) pooling -> wt.worklist(csv) (api-worklists); fixed-volume pooling via scalar loop"

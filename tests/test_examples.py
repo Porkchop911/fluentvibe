@@ -45,6 +45,22 @@ def test_round_trip_780_empty() -> None:
     assert dest.well("A1").layers[0].reagent.name == "Sample"
 
 
+def test_bead_cleanup_offline() -> None:
+    """Needs no FluentControl: the DNA ends up in the eluate, and the replay has one frame per step."""
+    from fluentvibe.replay import replay_frames
+
+    wt = _load_example("bead_cleanup_offline").build_worktable()
+    wt.simulate()
+    final = wt.snapshots[-1]
+    eluates = final.labware("Eluates").wells.values()
+    assert len(eluates) == 96 and all(well.volume_ul == pytest.approx(35.0) for well in eluates)
+    assert all({layer.reagent.name for layer in well.layers} == {"DNA", "Elution buffer"} for well in eluates)
+    waste = [layer.reagent.name for well in final.labware("Waste").wells.values() for layer in well.layers]
+    assert "DNA" not in waste
+    steps = [frame["step"] for frame in replay_frames(wt)["frames"]]
+    assert steps[:2] == ["Setup", "Add beads"] and len(steps) == len(set(steps)) == 11
+
+
 @pytest.mark.skipif(not index_exists(), reason="catalog index empty")
 def test_ampure_cleanup_magnet_roundtrip() -> None:
     """A.3 — bead model: stack-derived is_magnetized flips; the magnet

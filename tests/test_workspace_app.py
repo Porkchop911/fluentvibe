@@ -347,7 +347,7 @@ def test_workbench_authoring_send_rejects_pasted_pdf_path_without_upload(tmp_pat
         try:
             service._job_authoring_send({
                 "session_id": session_id,
-                "message": r"C:\Users\user\Downloads\protocol.pdf",
+                "message": r"C:\Users\me\Downloads\protocol.pdf",
             })
         except ValueError as exc:
             assert "Use Attach files" in str(exc)
@@ -452,7 +452,7 @@ def test_protocol_chat_requires_loopback_and_uses_selected_script(tmp_path: Path
     script = root / "12345678-1234-1234-1234-123456789abc.xscr"
     shutil.copyfile(source, script)
     monkeypatch.setattr(service, "DEFAULT_PROTOCOL_DIR", root)
-    monkeypatch.setenv("FLUENTVIBE_LM_ENDPOINT", "http://127.0.0.1:1234/v1/chat/completions")
+    monkeypatch.setenv("FLUENTVIBE_LM_ENDPOINT", "http://192.0.2.10:1234/v1/chat/completions")
     assert service.protocol_chat_config()["available"] is False
     try:
         service._job_protocol_chat({"protocol_id": script.stem, "question": "What happens?"})

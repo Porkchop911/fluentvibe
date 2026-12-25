@@ -19,7 +19,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fluentvibe.authoring import PromptAuthoringSession
 
-DEFAULT_PROMPT = Path(r"C:\Users\user\Desktop\ampure protocol.txt")
 DEFAULT_ANSWERS = (
     "20 uL per well",
     "Water Free Single",
@@ -47,7 +46,7 @@ def _one_line(value: Any, limit: int = 240) -> str | None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile-dir", type=Path, required=True)
-    parser.add_argument("--prompt-file", type=Path, default=DEFAULT_PROMPT)
+    parser.add_argument("--prompt-file", type=Path, required=True, help="text file with the request")
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--retry-budget", type=int, default=12)
     parser.add_argument("--max-rounds", type=int, default=None)

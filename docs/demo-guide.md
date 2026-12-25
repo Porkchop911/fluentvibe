@@ -4,13 +4,13 @@ What works end to end, how to start it, and what to leave out of a live demo.
 
 ## Setup (once)
 
-1. Model server: the 27B on vLLM (`http://127.0.0.1:18020/v1/chat/completions`, model
-   `qwen3.8-27b`). Endpoint, model, key and reasoning effort are Windows user environment
+1. Model server: any OpenAI-compatible endpoint. The timings below are for a local
+   Qwen 27B on vLLM. Endpoint, model, key and reasoning effort are environment
    variables (`FLUENTVIBE_LM_*`); open a new terminal after changing them.
-2. FluentControl open, maximised on the left monitor, workspace **1080_DEV_TABLE**.
+2. FluentControl open with the workspace the profile was made from.
 3. Web app: `python -m fluentvibe.cli workspace-app --port 8765`. Only one instance: stop an
    old one first (two apps on one port answer unpredictably).
-4. VS Code (optional): extension `fluentvibe` 0.5.1; open `D:\python\fluentvibe`; the model
+4. VS Code (optional): extension `fluentvibe` 0.5.1; open this repository; the model
    settings are in the user settings; `profile` = `build/workspaces/1080_Dev`.
 
 ## The Author page

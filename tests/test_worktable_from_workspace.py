@@ -80,7 +80,7 @@ def test_load_xwsp_uses_workspace_file_guid_for_sat_workspace() -> None:
     # workspace guid from the file name and read a well-formed base-worktable
     # guid + non-empty name out of the file. Concrete base-unit values are
     # install-specific (e.g. a 780 vs 1080 base unit) and deliberately not
-    # pinned here — see REVIEW_NOTES.md on install-coupled tests.
+    # pinned here, because the test depends on the local installation.
     path = _workspace_path("291ba293-6361-4f8f-aa8d-7c2643d3f096")
     ws = load_xwsp(path)
 

@@ -3,7 +3,7 @@
 Run with the isolated environment (it needs the ``opentrons`` package, which is
 kept out of fluentvibe's own environment):
 
-    .venv-opentrons/Scripts/python.exe scripts/opentrons_to_spec.py D:/Opentron_protocols/ptcl-1111 \
+    .venv-opentrons/Scripts/python.exe scripts/opentrons_to_spec.py opentrons-protocols/ptcl-1111 \
         --out build/eval/opentrons-specs
 
 Each protocol is simulated with its default parameters; the executed-command
